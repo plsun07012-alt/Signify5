@@ -17,13 +17,7 @@ export function useCreateTranslation() {
   
   return useMutation({
     mutationFn: async (translation: InsertTranslation) => {
-      const response = await apiRequest('/api/translations', {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify(translation),
-      });
+      const response = await apiRequest('POST', '/api/translations', translation);
       return response.json() as Promise<Translation>;
     },
     onSuccess: () => {

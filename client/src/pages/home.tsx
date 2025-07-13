@@ -46,25 +46,21 @@ export default function Home() {
   };
 
   const saveToDatabase = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
+    // Prevent saving the same detection multiple times
+    if (type === 'sign-to-text' && text === currentTranslation) return;
+    if (type === 'speech-to-text' && text === speechText) return;
+    
     createTranslation.mutate({
       type,
       originalText: text,
-      translatedText: type === 'sign-to-text' ? text : text, // For now, original and translated are the same
-      confidence: type === 'sign-to-text' ? '75' : '90' // Default confidence values
+      translatedText: text, // For now, original and translated are the same
+      confidence: type === 'sign-to-text' ? 75 : 90 // Numeric confidence values
     }, {
       onSuccess: () => {
-        toast({
-          title: "Translation saved",
-          description: `${type === 'sign-to-text' ? 'Sign' : 'Speech'} detected and saved to history`,
-        });
+        console.log(`${type} translation saved: ${text}`);
       },
       onError: (error) => {
         console.error('Failed to save translation:', error);
-        toast({
-          title: "Save failed",
-          description: "Could not save translation to database",
-          variant: "destructive",
-        });
       }
     });
   };

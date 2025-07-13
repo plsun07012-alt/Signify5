@@ -22,7 +22,7 @@ export function VoiceInput({ onSpeechDetected }: VoiceInputProps) {
     if (transcript && onSpeechDetected) {
       onSpeechDetected(transcript);
     }
-  }, [transcript, onSpeechDetected]);
+  }, [transcript]); // Remove onSpeechDetected from dependencies to prevent infinite loop
 
   if (!isSupported) {
     return (
