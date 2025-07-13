@@ -316,7 +316,7 @@ export class BIMSignDetector {
       const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
       
       // Only proceed if there's significant hand presence
-      if (totalBrightness < 1.3) {
+      if (totalBrightness < 1.2) {
         console.log('Insufficient hand presence for accurate detection');
         return null;
       }
@@ -329,8 +329,8 @@ export class BIMSignDetector {
         confidence = 0.8;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
       }
-      // Pattern 2: High top brightness with center (raised gesture) - more relaxed
-      else if (topBrightness > 0.35 && centerBrightness > 0.3 && topToCenter > 1.0 && totalBrightness > 1.5) {
+      // Pattern 2: HAI - much more relaxed for better detection
+      else if (topBrightness > 0.3 && centerBrightness > 0.25 && topToCenter > 0.7 && totalBrightness > 1.4) {
         detectedGesture = 'hai';
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
@@ -341,8 +341,8 @@ export class BIMSignDetector {
         confidence = 0.7;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
-      // Pattern 4: Vertical gesture (top-heavy) - more relaxed conditions
-      else if (topBrightness > 0.3 && topToCenter > 0.8 && brightnessDiff < 0.1) {
+      // Pattern 4: TIDAK - much more sensitive detection
+      else if (topBrightness > 0.25 && topToCenter > 0.6 && brightnessDiff < 0.12) {
         detectedGesture = 'tidak';
         confidence = 0.7;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
@@ -351,9 +351,9 @@ export class BIMSignDetector {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
         console.log('🎯 CALIBRATION GUIDE:');
         console.log('   • TERIMA KASIH: Hand in center area (need center > 0.45, top < 0.4)');
-        console.log('   • HAI: Raised hand high (need top > 0.35, center > 0.3, total > 1.5)');
+        console.log('   • HAI: Raised hand high (need top > 0.3, center > 0.25, total > 1.4)');
         console.log('   • YA: Side gesture (need left/right difference > 0.08)');
-        console.log('   • TIDAK: Vertical pointing (need top > 0.3, topToCenter > 0.8)');
+        console.log('   • TIDAK: Vertical pointing (need top > 0.25, topToCenter > 0.6)');
         return null;
       }
       
