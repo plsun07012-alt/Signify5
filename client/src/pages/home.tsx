@@ -24,10 +24,10 @@ export default function Home() {
 
   // Show instructions on first visit
   useEffect(() => {
-    const hasSeenInstructions = localStorage.getItem('signbridge_instructions_seen');
+    const hasSeenInstructions = localStorage.getItem('signify_instructions_seen');
     if (!hasSeenInstructions) {
       setShowInstructions(true);
-      localStorage.setItem('signbridge_instructions_seen', 'true');
+      localStorage.setItem('signify_instructions_seen', 'true');
     }
   }, []);
 
@@ -86,7 +86,7 @@ export default function Home() {
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <Hand className="w-4 h-4 text-white" />
             </div>
-            <h1 className="text-xl font-semibold text-gray-900">SignBridge BIM</h1>
+            <h1 className="text-xl font-semibold text-gray-900">Signify</h1>
           </div>
           <Button
             onClick={() => setShowInstructions(true)}

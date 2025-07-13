@@ -1,8 +1,8 @@
-# SignBridge BIM - AI-Powered Malaysian Sign Language Translation App
+# Signify - AI-Powered Malaysian Sign Language Translation App
 
 ## Overview
 
-SignBridge BIM is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "hai", "terima kasih", "ya", and "tidak". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
+Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "hai", "terima kasih", "ya", and "tidak". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
 
 ## User Preferences
 
