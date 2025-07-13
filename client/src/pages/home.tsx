@@ -3,6 +3,7 @@ import { Settings, Hand } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations, useCreateTranslation } from '@/hooks/use-translations';
+import { useTextToSpeech } from '@/hooks/use-text-to-speech';
 import { CameraView } from '@/components/camera-view';
 import { TranslationDisplay } from '@/components/translation-display';
 import { VoiceInput } from '@/components/voice-input';
@@ -17,6 +18,9 @@ export default function Home() {
   const [speechText, setSpeechText] = useState('');
   const [showInstructions, setShowInstructions] = useState(false);
   const { toast } = useToast();
+  
+  // Text-to-speech integration
+  const { speak, isSpeaking, isSupported: isTTSSupported } = useTextToSpeech();
   
   // Database integration
   const { data: dbTranslations = [], isLoading: isLoadingTranslations } = useTranslations(10);
@@ -35,6 +39,13 @@ export default function Home() {
     console.log('handleGestureDetected called with:', gesture);
     console.log('Current translation before update:', currentTranslation);
     setCurrentTranslation(gesture);
+    
+    // Automatically speak the detected gesture
+    if (isTTSSupported && gesture && gesture !== currentTranslation) {
+      speak(gesture);
+      console.log('Speaking detected gesture:', gesture);
+    }
+    
     // Save to database only when gesture changes
     if (gesture !== currentTranslation) {
       console.log('Saving new gesture to database:', gesture);
@@ -42,7 +53,7 @@ export default function Home() {
     } else {
       console.log('Gesture unchanged, not saving to database');
     }
-  }, [currentTranslation]);
+  }, [currentTranslation, speak, isTTSSupported]);
 
   const handleSpeechDetected = useCallback((text: string) => {
     setSpeechText(text);
@@ -124,6 +135,7 @@ export default function Home() {
         <TranslationDisplay
           currentText={currentDisplayText}
           history={translationHistory}
+          isSpeaking={isSpeaking}
         />
 
         {currentMode === 'camera' && <BIMInstructionCard />}

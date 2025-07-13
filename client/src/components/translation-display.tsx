@@ -6,10 +6,12 @@ import type { TranslationHistory } from '@/types';
 interface TranslationDisplayProps {
   currentText: string;
   history: TranslationHistory[];
+  isSpeaking?: boolean;
 }
 
-export function TranslationDisplay({ currentText, history }: TranslationDisplayProps) {
-  const { speak, isSpeaking } = useTextToSpeech();
+export function TranslationDisplay({ currentText, history, isSpeaking: externalIsSpeaking }: TranslationDisplayProps) {
+  const { speak, isSpeaking: localIsSpeaking } = useTextToSpeech();
+  const isSpeaking = externalIsSpeaking || localIsSpeaking;
 
   const handleSpeak = () => {
     if (currentText.trim()) {
@@ -34,10 +36,16 @@ export function TranslationDisplay({ currentText, history }: TranslationDisplayP
             {isSpeaking ? 'Speaking...' : 'Speak'}
           </Button>
         </div>
-        <div className="bg-gray-50 rounded-lg p-3 min-h-[3rem] flex items-center">
+        <div className={`bg-gray-50 rounded-lg p-3 min-h-[3rem] flex items-center justify-between transition-colors ${isSpeaking ? 'bg-blue-50 ring-2 ring-blue-200' : ''}`}>
           <p className="text-lg font-medium text-gray-900">
             {currentText || "No sign detected - position hands clearly in view"}
           </p>
+          {isSpeaking && (
+            <div className="flex items-center text-blue-600 text-sm font-medium">
+              <Volume2 className="w-4 h-4 mr-1 animate-pulse" />
+              Speaking...
+            </div>
+          )}
         </div>
       </div>
 
