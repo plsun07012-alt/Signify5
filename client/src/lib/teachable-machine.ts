@@ -13,6 +13,10 @@ export class TeachableMachineModel {
     try {
       console.log('Loading Teachable Machine model from:', MODEL_URL);
       
+      // Ensure TensorFlow.js is ready
+      await tf.ready();
+      console.log('TensorFlow.js backend ready:', tf.getBackend());
+      
       // Load the model with proper CORS handling
       this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
@@ -54,7 +58,10 @@ export class TeachableMachineModel {
       
       console.log('Tensor shape:', tensor.shape);
 
-      // Make prediction
+      // Make prediction - ensure backend is ready
+      if (!tf.getBackend()) {
+        await tf.ready();
+      }
       predictions = this.model.predict(tensor) as tf.Tensor;
       const predictionData = await predictions.data();
 
@@ -74,6 +81,7 @@ export class TeachableMachineModel {
     } catch (error) {
       console.error('Prediction error:', error);
       console.error('Error details:', error);
+      console.error('TensorFlow backend status:', tf.getBackend());
       throw new Error('Failed to process image');
     } finally {
       // Ensure tensors are properly disposed to prevent memory leaks
@@ -138,6 +146,12 @@ export class BIMSignDetector {
     if (!this.teachableModel.isLoaded()) {
       console.log('Model not loaded, skipping detection');
       return null;
+    }
+    
+    // Double check that TensorFlow is ready
+    if (!tf.getBackend()) {
+      console.log('TensorFlow backend not ready, waiting...');
+      await tf.ready();
     }
     
     console.log('Model is loaded, attempting detection...');
