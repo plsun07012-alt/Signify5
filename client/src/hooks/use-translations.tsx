@@ -4,11 +4,7 @@ import type { Translation, InsertTranslation } from '@shared/schema';
 
 export function useTranslations(limit: number = 20) {
   return useQuery({
-    queryKey: ['/api/translations', limit],
-    queryFn: async () => {
-      const response = await apiRequest(`/api/translations?limit=${limit}`);
-      return response.json() as Promise<Translation[]>;
-    },
+    queryKey: [`/api/translations?limit=${limit}`],
   });
 }
 
@@ -30,10 +26,6 @@ export function useCreateTranslation() {
 export function useTranslation(id: number) {
   return useQuery({
     queryKey: ['/api/translations', id],
-    queryFn: async () => {
-      const response = await apiRequest(`/api/translations/${id}`);
-      return response.json() as Promise<Translation>;
-    },
     enabled: !!id,
   });
 }

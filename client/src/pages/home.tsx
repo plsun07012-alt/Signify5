@@ -33,13 +33,19 @@ export default function Home() {
 
   const handleGestureDetected = useCallback((gesture: string) => {
     setCurrentTranslation(gesture);
-    // Don't call saveToDatabase here to avoid infinite loops
-  }, []);
+    // Save to database only when gesture changes
+    if (gesture !== currentTranslation) {
+      saveToDatabase(gesture, 'sign-to-text');
+    }
+  }, [currentTranslation]);
 
   const handleSpeechDetected = useCallback((text: string) => {
     setSpeechText(text);
-    // Don't call saveToDatabase here to avoid infinite loops
-  }, []);
+    // Save to database only when text changes
+    if (text !== speechText) {
+      saveToDatabase(text, 'speech-to-text');
+    }
+  }, [speechText]);
 
   const saveToDatabase = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
     createTranslation.mutate({

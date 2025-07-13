@@ -230,19 +230,34 @@ export class BIMSignDetector {
   }
 
   private mapBIMSign(detectedSign: string): string {
-    // Map detected signs to proper BIM words
+    // Enhanced mapping for BIM (Bahasa Isyarat Malaysia) signs
     const signMap: Record<string, string> = {
+      // Common English to BIM mappings
       'hello': 'hai',
       'hi': 'hai',
-      'thank': 'terima kasih',
+      'hey': 'hai',
+      'greetings': 'hai',
+      'thank you': 'terima kasih',
       'thanks': 'terima kasih',
+      'thank': 'terima kasih',
+      'appreciate': 'terima kasih',
       'yes': 'ya',
       'yeah': 'ya',
+      'yep': 'ya',
+      'ok': 'ya',
+      'okay': 'ya',
       'no': 'tidak',
-      'nope': 'tidak'
+      'nope': 'tidak',
+      'not': 'tidak',
+      'negative': 'tidak',
+      // Direct BIM words (already correct)
+      'hai': 'hai',
+      'terima kasih': 'terima kasih', 
+      'ya': 'ya',
+      'tidak': 'tidak'
     };
 
-    const lowerSign = detectedSign.toLowerCase();
+    const lowerSign = detectedSign.toLowerCase().trim();
     return signMap[lowerSign] || detectedSign;
   }
 
