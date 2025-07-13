@@ -261,7 +261,7 @@ export class BIMSignDetector {
       return null;
     }
 
-    // Movement-based gesture detection independent of screen position
+    // Simple brightness and movement detection based on camera feed
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
@@ -273,11 +273,11 @@ export class BIMSignDetector {
     const imageData = ctx.getImageData(0, 0, 160, 120);
     const pixels = imageData.data;
     
-    // Detect hand movement patterns across the entire frame
-    const movementData = this.detectHandMovementPattern(pixels, 160, 120);
-    if (!movementData) return null;
-    
-    const { centerBrightness, leftBrightness, rightBrightness, topBrightness } = movementData;
+    // Calculate brightness in key regions
+    const centerBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 40, 100, 80);
+    const leftBrightness = this.calculateRegionBrightness(pixels, 160, 120, 20, 40, 60, 80);
+    const rightBrightness = this.calculateRegionBrightness(pixels, 160, 120, 100, 40, 140, 80);
+    const topBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 20, 100, 40);
     
     // Hand movement detection - more sensitive to detect gesture changes
     const hasMovement = centerBrightness > 0.3 || leftBrightness > 0.3 || rightBrightness > 0.3 || topBrightness > 0.25;
@@ -315,66 +315,45 @@ export class BIMSignDetector {
       const brightnessDiff = Math.abs(leftBrightness - rightBrightness);
       const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
       
-      // Only proceed if there's significant hand presence - much more forgiving
-      const minThreshold = Math.max(0.6, totalBrightness * 0.5); // Very forgiving for different backgrounds
-      if (totalBrightness < minThreshold) {
+      // Only proceed if there's significant hand presence
+      if (totalBrightness < 1.2) {
         console.log('Insufficient hand presence for accurate detection');
         return null;
       }
       
-      // Adaptive pattern detection for different backgrounds and lighting
+      // Completely recalibrated pattern detection based on actual BIM gestures
       
-      // Movement-based BIM gesture detection - focus on hand movement patterns rather than screen position
-      const avgBrightness = totalBrightness / 4;
-      
-      // Analyze relative movement patterns and hand shape characteristics
-      const handShape = this.analyzeHandShape(centerBrightness, leftBrightness, rightBrightness, topBrightness);
-      
-      // Pattern 1: TERIMA KASIH (hand near mouth - one side extended)
-      // Characteristic: lateral extension with moderate center
-      if (handShape.lateralDominance > 1.5 && handShape.lateralDominance < 3.0 &&
-          handShape.sideAsymmetry > 0.3 && handShape.centerDominance > 0.3 &&
-          handShape.totalActivity > 0.8) {
+      // Pattern 1: High center brightness (hand in center position)
+      if (centerBrightness > 0.45 && topBrightness < 0.4 && brightnessDiff < 0.08) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
-        console.log('🙏 DETECTED: TERIMA KASIH (hand-to-mouth extension)', gestureMetrics);
+        console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
       }
-      
-      // Pattern 2: HAI (salute - upward extension with balanced sides)
-      // Characteristic: strong vertical extension, balanced lateral
-      else if (handShape.verticalExtension > 1.2 && handShape.verticalExtension < 2.5 &&
-               handShape.sideAsymmetry < 0.4 && handShape.centerDominance > 0.4 &&
-               handShape.totalActivity > 0.9) {
+      // Pattern 2: HAI - much more relaxed for better detection
+      else if (topBrightness > 0.3 && centerBrightness > 0.25 && topToCenter > 0.7 && totalBrightness > 1.4) {
         detectedGesture = 'hai';
         confidence = 0.8;
-        console.log('✋ DETECTED: HAI (salute extension)', gestureMetrics);
+        console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
-      
-      // Pattern 3: YA (shaka - strong lateral asymmetry)
-      // Characteristic: very asymmetric lateral extension
-      else if (handShape.sideAsymmetry > 0.6 && handShape.lateralDominance > 2.0 &&
-               handShape.centerDominance < 0.4 && handShape.totalActivity > 0.7) {
+      // Pattern 3: Side-biased brightness (lateral movement)
+      else if (brightnessDiff > 0.08 && (rightBrightness > 0.4 || leftBrightness > 0.4)) {
         detectedGesture = 'ya';
         confidence = 0.7;
-        console.log('🤙 DETECTED: YA (shaka asymmetry)', gestureMetrics);
+        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
-      
-      // Pattern 4: TIDAK (pointing - vertical extension, minimal lateral)
-      // Characteristic: strong vertical, minimal lateral asymmetry
-      else if (handShape.verticalExtension > 1.3 && handShape.lateralDominance < 1.2 &&
-               handShape.sideAsymmetry < 0.3 && handShape.totalActivity > 0.6) {
+      // Pattern 4: TIDAK - much more sensitive detection
+      else if (topBrightness > 0.25 && topToCenter > 0.6 && brightnessDiff < 0.12) {
         detectedGesture = 'tidak';
         confidence = 0.7;
-        console.log('☝️ DETECTED: TIDAK (pointing extension)', gestureMetrics);
+        console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
       }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🔍 HAND SHAPE ANALYSIS:', handShape);
-        console.log('🎯 HAND EXTENSION PATTERN DEBUGGING:');
-        console.log(`   • TERIMA KASIH: Lateral dominance (${handShape.lateralDominance.toFixed(2)} = 1.5-3.0), side asymmetry (${handShape.sideAsymmetry.toFixed(2)} > 0.3)`);
-        console.log(`   • HAI: Vertical extension (${handShape.verticalExtension.toFixed(2)} = 1.2-2.5), side asymmetry (${handShape.sideAsymmetry.toFixed(2)} < 0.4)`);
-        console.log(`   • YA: Side asymmetry (${handShape.sideAsymmetry.toFixed(2)} > 0.6), lateral dominance (${handShape.lateralDominance.toFixed(2)} > 2.0)`);
-        console.log(`   • TIDAK: Vertical extension (${handShape.verticalExtension.toFixed(2)} > 1.3), lateral dominance (${handShape.lateralDominance.toFixed(2)} < 1.2)`);
+        console.log('🎯 CALIBRATION GUIDE:');
+        console.log('   • TERIMA KASIH: Hand in center area (need center > 0.45, top < 0.4)');
+        console.log('   • HAI: Raised hand high (need top > 0.3, center > 0.25, total > 1.4)');
+        console.log('   • YA: Side gesture (need left/right difference > 0.08)');
+        console.log('   • TIDAK: Vertical pointing (need top > 0.25, topToCenter > 0.6)');
         return null;
       }
       
@@ -383,7 +362,7 @@ export class BIMSignDetector {
         const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
         this.detectionCount.set(detectedGesture, count);
         
-        if (count >= 1) { // Require only 1 frame for immediate response
+        if (count >= 2) { // Require only 2 frames for faster response
           console.log('✅ Stable gesture confirmed:', detectedGesture);
           return {
             className: detectedGesture,
@@ -408,108 +387,6 @@ export class BIMSignDetector {
     }
     
     return null;
-  }
-
-  private detectHandMovementPattern(pixels: Uint8ClampedArray, width: number, height: number) {
-    // Find the brightest region (hand) and analyze its movement characteristics
-    const handRegion = this.findHandRegion(pixels, width, height);
-    if (!handRegion) return null;
-    
-    // Analyze hand shape and movement relative to hand center, not screen center
-    const handAnalysis = this.analyzeHandRelativeToItself(pixels, width, height, handRegion);
-    
-    return {
-      centerBrightness: handAnalysis.centerIntensity,
-      leftBrightness: handAnalysis.leftExtension,
-      rightBrightness: handAnalysis.rightExtension,
-      topBrightness: handAnalysis.topExtension
-    };
-  }
-
-  private findHandRegion(pixels: Uint8ClampedArray, width: number, height: number) {
-    // Find the center of mass of the brightest region (hand)
-    let totalBrightness = 0;
-    let weightedX = 0;
-    let weightedY = 0;
-    let maxBrightness = 0;
-    
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const idx = (y * width + x) * 4;
-        const brightness = (pixels[idx] + pixels[idx + 1] + pixels[idx + 2]) / 3 / 255;
-        
-        if (brightness > 0.3) { // Only consider bright pixels (hand)
-          totalBrightness += brightness;
-          weightedX += x * brightness;
-          weightedY += y * brightness;
-          maxBrightness = Math.max(maxBrightness, brightness);
-        }
-      }
-    }
-    
-    if (totalBrightness < 0.5) return null; // No significant hand detected
-    
-    return {
-      centerX: Math.round(weightedX / totalBrightness),
-      centerY: Math.round(weightedY / totalBrightness),
-      totalBrightness: totalBrightness,
-      maxBrightness: maxBrightness
-    };
-  }
-
-  private analyzeHandRelativeToItself(pixels: Uint8ClampedArray, width: number, height: number, handRegion: any) {
-    const { centerX, centerY } = handRegion;
-    const radius = 30; // Analysis radius around hand center
-    
-    // Analyze hand extension patterns relative to hand center
-    const centerIntensity = this.calculateRegionBrightness(pixels, width, height, 
-      Math.max(0, centerX - 15), Math.max(0, centerY - 15),
-      Math.min(width, centerX + 15), Math.min(height, centerY + 15));
-    
-    const leftExtension = this.calculateRegionBrightness(pixels, width, height,
-      Math.max(0, centerX - radius), Math.max(0, centerY - 15),
-      Math.max(0, centerX - 5), Math.min(height, centerY + 15));
-    
-    const rightExtension = this.calculateRegionBrightness(pixels, width, height,
-      Math.min(width, centerX + 5), Math.max(0, centerY - 15),
-      Math.min(width, centerX + radius), Math.min(height, centerY + 15));
-    
-    const topExtension = this.calculateRegionBrightness(pixels, width, height,
-      Math.max(0, centerX - 15), Math.max(0, centerY - radius),
-      Math.min(width, centerX + 15), Math.max(0, centerY - 5));
-    
-    return {
-      centerIntensity,
-      leftExtension,
-      rightExtension,
-      topExtension
-    };
-  }
-
-  private analyzeHandShape(centerBrightness: number, leftBrightness: number, rightBrightness: number, topBrightness: number) {
-    // Analyze gesture characteristics based on hand extension patterns
-    const totalExtension = leftBrightness + rightBrightness + topBrightness;
-    const lateralExtension = leftBrightness + rightBrightness;
-    
-    return {
-      // How much the hand extends laterally vs vertically
-      lateralDominance: lateralExtension / Math.max(topBrightness + centerBrightness, 0.01),
-      
-      // How much one side extends vs the other (for shaka detection)
-      sideAsymmetry: Math.abs(leftBrightness - rightBrightness) / Math.max(lateralExtension, 0.01),
-      
-      // How prominent the center is vs extensions
-      centerDominance: centerBrightness / Math.max(totalExtension, 0.01),
-      
-      // How much the hand extends upward (for pointing/salute)
-      verticalExtension: topBrightness / Math.max(centerBrightness, 0.01),
-      
-      // Overall gesture activity
-      totalActivity: centerBrightness + totalExtension,
-      
-      // Balance between sides
-      sideBalance: Math.max(leftBrightness, rightBrightness) / Math.max(Math.min(leftBrightness, rightBrightness), 0.01)
-    };
   }
 
   private calculateRegionBrightness(pixels: Uint8ClampedArray, width: number, height: number, x1: number, y1: number, x2: number, y2: number): number {
