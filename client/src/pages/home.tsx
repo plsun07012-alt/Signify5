@@ -32,10 +32,15 @@ export default function Home() {
   }, []);
 
   const handleGestureDetected = useCallback((gesture: string) => {
+    console.log('handleGestureDetected called with:', gesture);
+    console.log('Current translation before update:', currentTranslation);
     setCurrentTranslation(gesture);
     // Save to database only when gesture changes
     if (gesture !== currentTranslation) {
+      console.log('Saving new gesture to database:', gesture);
       saveToDatabase(gesture, 'sign-to-text');
+    } else {
+      console.log('Gesture unchanged, not saving to database');
     }
   }, [currentTranslation]);
 

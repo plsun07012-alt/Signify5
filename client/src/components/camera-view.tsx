@@ -23,6 +23,7 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
   // Notify parent when stable gesture is detected
   useEffect(() => {
     if (stableDetection && onGestureDetected) {
+      console.log('Camera view calling onGestureDetected with:', stableDetection.gesture);
       onGestureDetected(stableDetection.gesture);
     }
   }, [stableDetection]); // Remove onGestureDetected from dependencies to prevent infinite loop

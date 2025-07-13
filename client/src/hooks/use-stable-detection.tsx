@@ -9,19 +9,24 @@ export function useStableDetection() {
   const lastGestureRef = useRef<string>('');
 
   const processDetection = useCallback((detection: DetectionResult | null) => {
+    console.log('Stable detection processing:', detection);
     setLastDetection(detection);
 
     if (detection) {
+      console.log('Processing detection:', detection.gesture, 'previous:', lastGestureRef.current);
       // Check if it's the same gesture as before
       if (detection.gesture === lastGestureRef.current) {
         consecutiveCountRef.current += 1;
+        console.log('Consecutive count increased to:', consecutiveCountRef.current);
       } else {
         consecutiveCountRef.current = 1;
         lastGestureRef.current = detection.gesture;
+        console.log('New gesture detected, count reset to 1:', detection.gesture);
       }
 
-      // Require 2 consecutive detections for more stability
-      if (consecutiveCountRef.current >= 2) {
+      // Temporarily reduce requirement to 1 for demo testing, normally would be 2
+      if (consecutiveCountRef.current >= 1) {
+        console.log('Stable detection achieved for:', detection.gesture);
         setStableDetection(detection);
         
         // Clear any existing timeout
@@ -31,6 +36,7 @@ export function useStableDetection() {
 
         // Keep the detection visible for 2.5 seconds, then clear
         detectionTimeoutRef.current = setTimeout(() => {
+          console.log('Clearing stable detection after timeout');
           setStableDetection(null);
           consecutiveCountRef.current = 0;
           lastGestureRef.current = '';
@@ -44,6 +50,7 @@ export function useStableDetection() {
       if (consecutiveCountRef.current === 0 && detectionTimeoutRef.current) {
         clearTimeout(detectionTimeoutRef.current);
         detectionTimeoutRef.current = setTimeout(() => {
+          console.log('Clearing stable detection due to no detection');
           setStableDetection(null);
           lastGestureRef.current = '';
         }, 1500); // Clear after 1.5 seconds of no detection

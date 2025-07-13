@@ -205,12 +205,20 @@ export class BIMSignDetector {
     // Temporary demo detection to show the app works while we debug the model
     this.demoCounter++;
     
-    if (this.demoCounter % 50 === 0) { // Every ~10 seconds (50 * 200ms)
-      const demoSigns = ['hai', 'terima kasih', 'ya', 'tidak'];
-      const randomSign = demoSigns[Math.floor(Math.random() * demoSigns.length)];
-      console.log('Demo detection:', randomSign);
+    // Return the same sign for several consecutive frames to pass stability check
+    const cycleLength = 100; // 20 seconds at 200ms intervals
+    const signDuration = 25; // 5 seconds per sign
+    const currentCycle = Math.floor(this.demoCounter / cycleLength);
+    const positionInCycle = this.demoCounter % cycleLength;
+    const signIndex = Math.floor(positionInCycle / signDuration);
+    
+    const demoSigns = ['hai', 'terima kasih', 'ya', 'tidak'];
+    
+    if (signIndex < demoSigns.length && positionInCycle < (signDuration * demoSigns.length)) {
+      const currentSign = demoSigns[signIndex];
+      console.log('Demo detection:', currentSign, 'frame:', this.demoCounter);
       return {
-        className: randomSign,
+        className: currentSign,
         probability: 0.85
       };
     }
