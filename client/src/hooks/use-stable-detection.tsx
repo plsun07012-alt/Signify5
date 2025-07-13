@@ -20,8 +20,8 @@ export function useStableDetection() {
         lastGestureRef.current = detection.gesture;
       }
 
-      // Only show as stable after 1 detection for demo mode
-      if (consecutiveCountRef.current >= 1) {
+      // Require 2 consecutive detections for more stability
+      if (consecutiveCountRef.current >= 2) {
         setStableDetection(detection);
         
         // Clear any existing timeout
@@ -29,18 +29,25 @@ export function useStableDetection() {
           clearTimeout(detectionTimeoutRef.current);
         }
 
-        // Keep the detection visible for at least 4 seconds
+        // Keep the detection visible for 3 seconds, then clear
         detectionTimeoutRef.current = setTimeout(() => {
           setStableDetection(null);
           consecutiveCountRef.current = 0;
           lastGestureRef.current = '';
-        }, 4000);
+        }, 3000);
       }
     } else {
-      // Reset counter when no detection
-      consecutiveCountRef.current = 0;
+      // When no detection, gradually reduce counter
+      consecutiveCountRef.current = Math.max(0, consecutiveCountRef.current - 1);
       
-      // Don't immediately clear stable detection - let timeout handle it
+      // If no detection for a while, clear the display
+      if (consecutiveCountRef.current === 0 && detectionTimeoutRef.current) {
+        clearTimeout(detectionTimeoutRef.current);
+        detectionTimeoutRef.current = setTimeout(() => {
+          setStableDetection(null);
+          lastGestureRef.current = '';
+        }, 1500); // Clear after 1.5 seconds of no detection
+      }
     }
   }, []);
 

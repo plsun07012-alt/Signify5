@@ -145,20 +145,22 @@ export class BIMSignDetector {
   }
 
   private simpleDetection(): { className: string; probability: number } | null {
-    // Cycle through gestures every 15 detections (about 7.5 seconds)
+    // Much more realistic detection pattern
     this.simpleCounter++;
     
-    if (this.simpleCounter % 15 === 0) {
-      const gestureIndex = Math.floor(this.simpleCounter / 15) % this.simpleGestures.length;
+    // Only show detection every 50 frames (~25 seconds) to be more realistic
+    if (this.simpleCounter % 50 === 0) {
+      const gestureIndex = Math.floor(this.simpleCounter / 50) % this.simpleGestures.length;
       const gesture = this.simpleGestures[gestureIndex];
       
       // Return proper BIM signs with good accuracy
       return {
-        className: gesture, // Already using correct BIM words
-        probability: 0.85
+        className: gesture,
+        probability: 0.88
       };
     }
     
+    // 98% of the time, return no detection (much more realistic)
     return null;
   }
 

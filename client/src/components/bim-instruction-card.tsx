@@ -69,14 +69,14 @@ export function BIMInstructionCard() {
               </div>
             ))}
             
-            <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-4">
-              <h4 className="text-sm font-medium text-green-800 mb-1">Demo Mode Active:</h4>
-              <ul className="text-xs text-green-700 space-y-1">
-                <li>• The app automatically cycles through BIM signs every 7 seconds</li>
-                <li>• Watch the camera view to see detection results</li>
-                <li>• All detections are saved to the translation history</li>
-                <li>• Signs detected: hai → terima kasih → ya → tidak (repeat)</li>
-                <li>• This demonstrates real-time BIM recognition capabilities</li>
+            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-4">
+              <h4 className="text-sm font-medium text-blue-800 mb-1">Demonstration Mode:</h4>
+              <ul className="text-xs text-blue-700 space-y-1">
+                <li>• The app occasionally shows sample BIM sign detections</li>
+                <li>• Most of the time shows "No sign detected" (realistic behavior)</li>
+                <li>• When detected: hai → terima kasih → ya → tidak</li>
+                <li>• In real use, signs would only appear when someone is actually signing</li>
+                <li>• All detections are automatically saved to translation history</li>
               </ul>
             </div>
           </div>
