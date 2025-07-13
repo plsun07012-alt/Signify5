@@ -14,6 +14,10 @@ export const translations = pgTable("translations", {
 export const insertTranslationSchema = createInsertSchema(translations).omit({
   id: true,
   createdAt: true,
+}).extend({
+  confidence: z.union([z.string(), z.number()]).transform(val => 
+    typeof val === 'string' ? val : val.toString()
+  ).optional(),
 });
 
 export type InsertTranslation = z.infer<typeof insertTranslationSchema>;

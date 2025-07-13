@@ -32,29 +32,21 @@ export default function Home() {
   }, []);
 
   const handleGestureDetected = (gesture: string) => {
-    if (gesture !== currentTranslation) {
-      setCurrentTranslation(gesture);
-      saveToDatabase(gesture, 'sign-to-text');
-    }
+    setCurrentTranslation(gesture);
+    saveToDatabase(gesture, 'sign-to-text');
   };
 
   const handleSpeechDetected = (text: string) => {
-    if (text !== speechText) {
-      setSpeechText(text);
-      saveToDatabase(text, 'speech-to-text');
-    }
+    setSpeechText(text);
+    saveToDatabase(text, 'speech-to-text');
   };
 
   const saveToDatabase = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
-    // Prevent saving the same detection multiple times
-    if (type === 'sign-to-text' && text === currentTranslation) return;
-    if (type === 'speech-to-text' && text === speechText) return;
-    
     createTranslation.mutate({
       type,
       originalText: text,
       translatedText: text, // For now, original and translated are the same
-      confidence: type === 'sign-to-text' ? 75 : 90 // Numeric confidence values
+      confidence: type === 'sign-to-text' ? '85' : '90' // String confidence values
     }, {
       onSuccess: () => {
         console.log(`${type} translation saved: ${text}`);

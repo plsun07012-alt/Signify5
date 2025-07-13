@@ -30,18 +30,18 @@ export function BIMInstructionCard() {
   ];
 
   return (
-    <Card className="mx-4 mb-4 bg-blue-50 border-blue-200">
+    <Card className="mx-4 mb-4 bg-green-50 border-green-200">
       <CardHeader className="pb-2">
         <div className="flex items-center justify-between">
-          <CardTitle className="text-sm font-medium text-blue-900 flex items-center">
+          <CardTitle className="text-sm font-medium text-green-900 flex items-center">
             <Hand className="w-4 h-4 mr-2" />
-            BIM Sign Guide
+            BIM Demo Mode Active
           </CardTitle>
           <Button
             variant="ghost"
             size="sm"
             onClick={() => setIsExpanded(!isExpanded)}
-            className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800"
+            className="h-6 w-6 p-0 text-green-600 hover:text-green-800"
           >
             {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
           </Button>
@@ -50,12 +50,17 @@ export function BIMInstructionCard() {
       
       {isExpanded && (
         <CardContent className="pt-0">
+          <div className="bg-green-100 border border-green-300 rounded-lg p-3 mb-3">
+            <p className="text-sm text-green-800">
+              <strong>Demo Mode:</strong> The app automatically cycles through BIM signs every 7-8 seconds for demonstration. Watch the camera view for detections!
+            </p>
+          </div>
           <div className="space-y-3">
             {bimSigns.map((sign, index) => (
-              <div key={index} className="bg-white rounded-lg p-3 border border-blue-100">
+              <div key={index} className="bg-white rounded-lg p-3 border border-green-100">
                 <div className="flex items-start justify-between mb-1">
                   <h4 className="font-medium text-gray-900">{sign.word}</h4>
-                  <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                  <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">
                     BIM
                   </span>
                 </div>
