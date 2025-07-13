@@ -40,7 +40,7 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
       {/* Camera Feed */}
       <video
         ref={videoRef}
-        className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'}`}
+        className={`w-full h-full object-cover ${cameraActive ? 'block' : 'hidden'} scale-x-[-1]`}
         autoPlay
         muted
         playsInline

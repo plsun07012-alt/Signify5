@@ -71,18 +71,22 @@ export class TeachableMachineModel {
         probability: Number(probability.toFixed(4))
       }));
 
+      console.log('Raw results before filtering:', results);
+
       // Sort by probability and filter out very low confidence predictions
       const filteredResults = results
-        .filter(result => result.probability > 0.1) // Filter out very low confidence
+        .filter(result => result.probability > 0.01) // Lower filter for debugging
         .sort((a, b) => b.probability - a.probability);
       
-      console.log('Prediction results:', filteredResults.slice(0, 3)); // Log top 3 predictions
+      console.log('Filtered prediction results:', filteredResults);
       return filteredResults;
     } catch (error) {
       console.error('Prediction error:', error);
       console.error('Error details:', error);
       console.error('TensorFlow backend status:', tf.getBackend());
-      throw new Error('Failed to process image');
+      console.error('Model state:', !!this.model);
+      console.error('Metadata state:', !!this.metadata);
+      return []; // Return empty array instead of throwing
     } finally {
       // Ensure tensors are properly disposed to prevent memory leaks
       if (tensor) tensor.dispose();
@@ -184,9 +188,12 @@ export class BIMSignDetector {
 
   private async tryMLDetection(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
     try {
+      console.log('Calling teachable model predict...');
       const predictions = await this.teachableModel.predict(imageElement);
+      console.log('Got predictions:', predictions);
       
       if (predictions.length === 0) {
+        console.log('No predictions returned from model');
         this.mlModelFailures++;
         return null;
       }
@@ -195,7 +202,7 @@ export class BIMSignDetector {
       
       // Use a simpler threshold for now to debug
       console.log('Top prediction:', topPrediction.className, 'confidence:', topPrediction.probability);
-      if (topPrediction.probability > 0.3) { // Lower threshold for testing
+      if (topPrediction.probability > 0.1) { // Even lower threshold for debugging
         const signName = topPrediction.className;
         
         // Count consecutive detections for stability
