@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Settings, Hand } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
+import { useTranslations, useCreateTranslation } from '@/hooks/use-translations';
 import { CameraView } from '@/components/camera-view';
 import { TranslationDisplay } from '@/components/translation-display';
 import { VoiceInput } from '@/components/voice-input';
@@ -14,9 +15,12 @@ export default function Home() {
   const [currentMode, setCurrentMode] = useState<AppMode>('camera');
   const [currentTranslation, setCurrentTranslation] = useState('');
   const [speechText, setSpeechText] = useState('');
-  const [translationHistory, setTranslationHistory] = useState<TranslationHistory[]>([]);
   const [showInstructions, setShowInstructions] = useState(false);
   const { toast } = useToast();
+  
+  // Database integration
+  const { data: dbTranslations = [], isLoading: isLoadingTranslations } = useTranslations(10);
+  const createTranslation = useCreateTranslation();
 
   // Show instructions on first visit
   useEffect(() => {
@@ -30,31 +34,52 @@ export default function Home() {
   const handleGestureDetected = (gesture: string) => {
     if (gesture !== currentTranslation) {
       setCurrentTranslation(gesture);
-      addToHistory(gesture, 'sign-to-text');
+      saveToDatabase(gesture, 'sign-to-text');
     }
   };
 
   const handleSpeechDetected = (text: string) => {
     if (text !== speechText) {
       setSpeechText(text);
-      addToHistory(text, 'speech-to-text');
+      saveToDatabase(text, 'speech-to-text');
     }
   };
 
-  const addToHistory = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
-    const newItem: TranslationHistory = {
-      id: Date.now().toString(),
-      text,
-      timestamp: new Date(),
-      type
-    };
-
-    setTranslationHistory(prev => [newItem, ...prev.slice(0, 9)]); // Keep last 10 items
+  const saveToDatabase = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
+    createTranslation.mutate({
+      type,
+      originalText: text,
+      translatedText: type === 'sign-to-text' ? text : text, // For now, original and translated are the same
+      confidence: type === 'sign-to-text' ? '75' : '90' // Default confidence values
+    }, {
+      onSuccess: () => {
+        toast({
+          title: "Translation saved",
+          description: `${type === 'sign-to-text' ? 'Sign' : 'Speech'} detected and saved to history`,
+        });
+      },
+      onError: (error) => {
+        console.error('Failed to save translation:', error);
+        toast({
+          title: "Save failed",
+          description: "Could not save translation to database",
+          variant: "destructive",
+        });
+      }
+    });
   };
 
   const handleCloseInstructions = () => {
     setShowInstructions(false);
   };
+
+  // Convert database translations to local format for display
+  const translationHistory: TranslationHistory[] = dbTranslations.map(t => ({
+    id: t.id.toString(),
+    text: t.originalText,
+    timestamp: new Date(t.createdAt),
+    type: t.type as 'sign-to-text' | 'speech-to-text'
+  }));
 
   const currentDisplayText = currentMode === 'camera' ? currentTranslation : speechText;
 

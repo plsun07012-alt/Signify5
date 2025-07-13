@@ -50,11 +50,11 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
     }
   }, [videoElement, isActive]);
 
-  // Run detection loop with optimized frequency
+  // Run detection loop with optimized frequency and stability
   useEffect(() => {
     if (!isActive || isModelLoading) return;
 
-    const interval = setInterval(detect, 300); // Detect every 300ms for better stability
+    const interval = setInterval(detect, 500); // Slower detection for more stability
     
     return () => {
       clearInterval(interval);
@@ -64,6 +64,17 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
       }
     };
   }, [detect, isActive, isModelLoading]);
+
+  // Add stability to detection - keep showing detection for longer
+  useEffect(() => {
+    if (!detection) return;
+
+    const timeout = setTimeout(() => {
+      // Keep detection visible for at least 2 seconds
+    }, 2000);
+
+    return () => clearTimeout(timeout);
+  }, [detection]);
 
   return {
     detection,

@@ -1,4 +1,6 @@
 import { translations, type Translation, type InsertTranslation } from "@shared/schema";
+import { db } from "./db";
+import { eq, desc } from "drizzle-orm";
 
 // modify the interface with any CRUD methods
 // you might need
@@ -9,36 +11,27 @@ export interface IStorage {
   getRecentTranslations(limit?: number): Promise<Translation[]>;
 }
 
-export class MemStorage implements IStorage {
-  private translations: Map<number, Translation>;
-  currentId: number;
-
-  constructor() {
-    this.translations = new Map();
-    this.currentId = 1;
-  }
-
+export class DatabaseStorage implements IStorage {
   async getTranslation(id: number): Promise<Translation | undefined> {
-    return this.translations.get(id);
+    const [translation] = await db.select().from(translations).where(eq(translations.id, id));
+    return translation || undefined;
   }
 
   async createTranslation(insertTranslation: InsertTranslation): Promise<Translation> {
-    const id = this.currentId++;
-    const translation: Translation = { 
-      ...insertTranslation, 
-      id,
-      createdAt: new Date(),
-      confidence: insertTranslation.confidence || null
-    };
-    this.translations.set(id, translation);
+    const [translation] = await db
+      .insert(translations)
+      .values(insertTranslation)
+      .returning();
     return translation;
   }
 
   async getRecentTranslations(limit: number = 20): Promise<Translation[]> {
-    return Array.from(this.translations.values())
-      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
-      .slice(0, limit);
+    return await db
+      .select()
+      .from(translations)
+      .orderBy(desc(translations.createdAt))
+      .limit(limit);
   }
 }
 
-export const storage = new MemStorage();
+export const storage = new DatabaseStorage();

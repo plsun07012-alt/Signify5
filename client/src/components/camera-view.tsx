@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { useCamera } from '@/hooks/use-camera';
 import { useSignDetection } from '@/hooks/use-sign-detection';
+import { useStableDetection } from '@/hooks/use-stable-detection';
 import { Button } from '@/components/ui/button';
 import { Camera, CameraOff } from 'lucide-react';
 
@@ -12,13 +13,19 @@ interface CameraViewProps {
 export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
   const { videoRef, isActive: cameraActive, isLoading, error, startCamera, stopCamera } = useCamera();
   const { detection, isModelLoading, modelError } = useSignDetection(videoRef.current, cameraActive);
+  const { stableDetection, processDetection } = useStableDetection();
 
-  // Notify parent when gesture is detected
+  // Process raw detection through stability filter
   useEffect(() => {
-    if (detection && onGestureDetected) {
-      onGestureDetected(detection.gesture);
+    processDetection(detection);
+  }, [detection, processDetection]);
+
+  // Notify parent when stable gesture is detected
+  useEffect(() => {
+    if (stableDetection && onGestureDetected) {
+      onGestureDetected(stableDetection.gesture);
     }
-  }, [detection, onGestureDetected]);
+  }, [stableDetection, onGestureDetected]);
 
   const handleToggleCamera = () => {
     if (cameraActive) {
@@ -59,41 +66,41 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
       )}
 
       {/* Detection Overlay */}
-      {detection && cameraActive && (
+      {stableDetection && cameraActive && (
         <div className="absolute inset-0 pointer-events-none">
           <div 
             className="absolute border-2 border-green-400 rounded-lg transition-opacity duration-200"
             style={{
-              top: `${detection.bounds?.y || 30}%`,
-              left: `${detection.bounds?.x || 25}%`,
-              width: `${detection.bounds?.width || 50}%`,
-              height: `${detection.bounds?.height || 40}%`,
+              top: `${stableDetection.bounds?.y || 30}%`,
+              left: `${stableDetection.bounds?.x || 25}%`,
+              width: `${stableDetection.bounds?.width || 50}%`,
+              height: `${stableDetection.bounds?.height || 40}%`,
             }}
           >
             <div className="absolute -top-6 left-0 bg-green-400 text-black text-xs px-2 py-1 rounded">
-              {detection.gesture}
+              {stableDetection.gesture}
             </div>
           </div>
         </div>
       )}
 
       {/* Enhanced Detection Indicator */}
-      {detection && cameraActive && (
+      {stableDetection && cameraActive && (
         <div className="absolute top-4 right-4 bg-black bg-opacity-70 rounded-lg px-3 py-2 text-white text-sm">
           <div className="space-y-1">
             <div className="flex items-center space-x-2">
               <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
-              <span>Detected: <span className="font-medium text-green-300">{detection.gesture}</span></span>
+              <span>Detected: <span className="font-medium text-green-300">{stableDetection.gesture}</span></span>
             </div>
             <div className="flex items-center space-x-2 text-xs">
-              <span>Confidence: <span className="font-medium">{detection.confidence}%</span></span>
+              <span>Confidence: <span className="font-medium">{stableDetection.confidence}%</span></span>
             </div>
           </div>
         </div>
       )}
 
       {/* Detection Status */}
-      {cameraActive && !detection && (
+      {cameraActive && !stableDetection && (
         <div className="absolute top-4 right-4 bg-blue-600 bg-opacity-70 rounded-lg px-3 py-2 text-white text-sm">
           <div className="flex items-center space-x-2">
             <div className="w-2 h-2 bg-blue-300 rounded-full animate-pulse"></div>

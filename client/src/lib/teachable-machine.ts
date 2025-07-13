@@ -133,7 +133,7 @@ export class BIMSignDetector {
       const topPrediction = predictions[0];
       
       // Enhanced detection logic with stability checking
-      if (topPrediction.probability > 0.4) {
+      if (topPrediction.probability > 0.6) { // Higher threshold for better accuracy
         const signName = topPrediction.className;
         
         // Count consecutive detections for stability
@@ -142,7 +142,7 @@ export class BIMSignDetector {
           this.detectionCount.set(signName, count);
           
           // Require multiple consecutive detections for confidence
-          if (count >= 2) {
+          if (count >= 4) { // Increased requirement for more stability
             this.addToHistory(signName);
             this.mlModelFailures = Math.max(0, this.mlModelFailures - 1); // Reduce failure count on success
             return {
