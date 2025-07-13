@@ -18,7 +18,7 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
   // Process raw detection through stability filter
   useEffect(() => {
     processDetection(detection);
-  }, [detection, processDetection]);
+  }, [detection]);
 
   // Notify parent when stable gesture is detected
   useEffect(() => {

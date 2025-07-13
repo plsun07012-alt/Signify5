@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Settings, Hand } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -31,17 +31,7 @@ export default function Home() {
     }
   }, []);
 
-  const handleGestureDetected = (gesture: string) => {
-    setCurrentTranslation(gesture);
-    saveToDatabase(gesture, 'sign-to-text');
-  };
-
-  const handleSpeechDetected = (text: string) => {
-    setSpeechText(text);
-    saveToDatabase(text, 'speech-to-text');
-  };
-
-  const saveToDatabase = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
+  const saveToDatabase = useCallback((text: string, type: 'sign-to-text' | 'speech-to-text') => {
     createTranslation.mutate({
       type,
       originalText: text,
@@ -55,7 +45,19 @@ export default function Home() {
         console.error('Failed to save translation:', error);
       }
     });
+  }, [createTranslation]);
+
+  const handleGestureDetected = useCallback((gesture: string) => {
+    setCurrentTranslation(gesture);
+    saveToDatabase(gesture, 'sign-to-text');
+  }, [saveToDatabase]);
+
+  const handleSpeechDetected = (text: string) => {
+    setSpeechText(text);
+    saveToDatabase(text, 'speech-to-text');
   };
+
+
 
   const handleCloseInstructions = () => {
     setShowInstructions(false);
