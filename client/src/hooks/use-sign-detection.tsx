@@ -23,14 +23,22 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   }, []);
 
   const detect = useCallback(async () => {
-    if (!videoElement || !isActive || !bimSignDetector.isLoaded()) {
+    if (!videoElement || !isActive) {
+      console.log('Detection skipped - video:', !!videoElement, 'active:', isActive);
+      return;
+    }
+    
+    if (!bimSignDetector.isLoaded()) {
+      console.log('Detection skipped - model not loaded');
       return;
     }
 
     try {
+      console.log('Running detection on video element...');
       const result = await bimSignDetector.detectSign(videoElement);
 
       if (result) {
+        console.log('Sign detected:', result.className, 'confidence:', result.probability);
         setDetection({
           gesture: result.className,
           confidence: Math.round(result.probability * 100),
@@ -42,10 +50,12 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
           }
         });
       } else {
+        console.log('No sign detected in this frame');
         setDetection(null);
       }
     } catch (error) {
       console.error('BIM detection error:', error);
+      console.error('Error details:', error);
       setDetection(null);
     }
   }, [videoElement, isActive]);

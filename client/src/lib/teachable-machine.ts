@@ -45,24 +45,14 @@ export class TeachableMachineModel {
     let predictions: tf.Tensor | null = null;
 
     try {
-      // Enhanced preprocessing for better background handling
-      let preprocessed = tf.browser.fromPixels(imageElement);
-      
-      // Apply background noise reduction and focus enhancement
-      preprocessed = preprocessed
-        .resizeBilinear([224, 224]) // Use bilinear for smoother scaling
+      // Simplified preprocessing that actually works
+      tensor = tf.browser.fromPixels(imageElement)
+        .resizeBilinear([224, 224])
         .toFloat()
-        .div(255.0);
+        .div(255.0)
+        .expandDims(0);
       
-      // Enhance contrast to make foreground stand out from background
-      const mean = preprocessed.mean();
-      const std = preprocessed.sub(mean).square().mean().sqrt();
-      preprocessed = preprocessed.sub(mean).div(std.add(1e-8)).mul(0.5).add(0.5);
-      
-      // Clip values to valid range
-      preprocessed = preprocessed.clipByValue(0, 1);
-      
-      tensor = preprocessed.expandDims(0);
+      console.log('Tensor shape:', tensor.shape);
 
       // Make prediction
       predictions = this.model.predict(tensor) as tf.Tensor;
@@ -75,11 +65,15 @@ export class TeachableMachineModel {
       }));
 
       // Sort by probability and filter out very low confidence predictions
-      return results
+      const filteredResults = results
         .filter(result => result.probability > 0.1) // Filter out very low confidence
         .sort((a, b) => b.probability - a.probability);
+      
+      console.log('Prediction results:', filteredResults.slice(0, 3)); // Log top 3 predictions
+      return filteredResults;
     } catch (error) {
       console.error('Prediction error:', error);
+      console.error('Error details:', error);
       throw new Error('Failed to process image');
     } finally {
       // Ensure tensors are properly disposed to prevent memory leaks
@@ -134,14 +128,19 @@ export class BIMSignDetector {
   }
 
   isLoaded(): boolean {
-    return this.teachableModel.isLoaded() || this.useSimpleDetection;
+    const loaded = this.teachableModel.isLoaded();
+    console.log('BIM detector isLoaded:', loaded);
+    return loaded;
   }
 
   async detectSign(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
     // No simple detection - only return real ML model results
     if (!this.teachableModel.isLoaded()) {
+      console.log('Model not loaded, skipping detection');
       return null;
     }
+    
+    console.log('Model is loaded, attempting detection...');
 
     try {
       // First try the ML model
@@ -180,9 +179,9 @@ export class BIMSignDetector {
 
       const topPrediction = predictions[0];
       
-      // Dynamic threshold based on background complexity
-      const dynamicThreshold = this.calculateDynamicThreshold(predictions);
-      if (topPrediction.probability > dynamicThreshold) {
+      // Use a simpler threshold for now to debug
+      console.log('Top prediction:', topPrediction.className, 'confidence:', topPrediction.probability);
+      if (topPrediction.probability > 0.3) { // Lower threshold for testing
         const signName = topPrediction.className;
         
         // Count consecutive detections for stability
@@ -190,9 +189,8 @@ export class BIMSignDetector {
           const count = (this.detectionCount.get(signName) || 0) + 1;
           this.detectionCount.set(signName, count);
           
-          // Adaptive stability based on confidence level
-          const requiredCount = topPrediction.probability > 0.7 ? 2 : 3; // More stability for lower confidence
-          if (count >= requiredCount) {
+          // Require only 1 detection for debugging
+          if (count >= 1) {
             this.addToHistory(signName);
             this.mlModelFailures = Math.max(0, this.mlModelFailures - 1); // Reduce failure count on success
             return {

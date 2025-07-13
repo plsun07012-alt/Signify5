@@ -23,7 +23,13 @@ export function useCamera() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         streamRef.current = stream;
-        setIsActive(true);
+        
+        // Wait for video to be ready
+        videoRef.current.onloadedmetadata = () => {
+          console.log('Camera video loaded, dimensions:', 
+            videoRef.current?.videoWidth, 'x', videoRef.current?.videoHeight);
+          setIsActive(true);
+        };
       }
     } catch (err) {
       console.error('Camera access error:', err);
