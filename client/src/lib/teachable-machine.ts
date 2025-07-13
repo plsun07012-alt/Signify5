@@ -324,66 +324,59 @@ export class BIMSignDetector {
       
       // Adaptive pattern detection for different backgrounds and lighting
       
-      // Rebuilt based on actual BIM gestures and observed data patterns
+      // Movement-based BIM gesture detection - focus on hand movement patterns rather than screen position
       const avgBrightness = totalBrightness / 4;
       
-      // BIM-specific gesture patterns matching video references and actual data
+      // Analyze relative movement patterns and hand shape characteristics
+      const handShape = this.analyzeHandShape(centerBrightness, leftBrightness, rightBrightness, topBrightness);
       
-      // Pattern 1: TERIMA KASIH (hand near mouth, back of hand facing front)
-      // Based on actual gesture data: left side dominance, moderate center, balanced positioning
-      if (leftBrightness > Math.max(0.6, avgBrightness * 1.5) && 
-          centerBrightness > Math.max(0.3, avgBrightness * 0.8) &&
-          centerBrightness < leftBrightness * 0.6 &&
-          brightnessDiff > Math.max(0.2, avgBrightness * 0.4) &&
-          brightnessDiff < Math.max(0.35, avgBrightness * 0.7) &&
-          topBrightness > centerBrightness * 0.9 &&
-          totalBrightness > Math.max(1.8, avgBrightness * 4.0)) {
+      // Pattern 1: TERIMA KASIH (hand near mouth gesture)
+      // Focus on: side-dominant movement with moderate center activity
+      if (handShape.sideRatio > 1.8 && handShape.sideRatio < 3.0 && 
+          handShape.centralActivity > 0.15 && handShape.centralActivity < 0.4 &&
+          handShape.verticalBalance > 0.9 && handShape.verticalBalance < 1.4 &&
+          handShape.totalActivity > 0.8) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
-        console.log('🙏 DETECTED: TERIMA KASIH (left-dominant hand near mouth)', gestureMetrics);
+        console.log('🙏 DETECTED: TERIMA KASIH (hand-to-mouth movement)', gestureMetrics);
       }
       
-      // Pattern 2: HAI (salute with palm facing front)
-      // Based on video: raised hand in salute position, top-heavy
-      else if (topBrightness > Math.max(0.35, avgBrightness * 1.0) && 
-               topBrightness > centerBrightness * 1.1 &&
-               totalBrightness > Math.max(1.3, avgBrightness * 3.2) &&
-               brightnessDiff < Math.max(0.15, avgBrightness * 0.4)) {
+      // Pattern 2: HAI (salute gesture)
+      // Focus on: upward movement with balanced sides
+      else if (handShape.verticalRatio > 1.2 && handShape.verticalRatio < 2.0 &&
+               handShape.sideBalance > 0.8 && handShape.sideBalance < 1.25 &&
+               handShape.totalActivity > 0.9 && handShape.centralActivity > 0.2) {
         detectedGesture = 'hai';
         confidence = 0.8;
-        console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
+        console.log('✋ DETECTED: HAI (salute movement)', gestureMetrics);
       }
       
-      // Pattern 3: YA (shaka sign with one hand) 
-      // Based on video: thumb and pinky extended, strong side bias
-      else if (brightnessDiff > Math.max(0.15, avgBrightness * 0.35) && 
-               (leftBrightness > centerBrightness * 1.5 || rightBrightness > centerBrightness * 1.5) &&
-               centerBrightness < Math.max(0.4, avgBrightness * 0.9) &&
-               totalBrightness > Math.max(1.3, avgBrightness * 3.0) &&
-               Math.max(leftBrightness, rightBrightness) > Math.max(0.5, avgBrightness * 1.2)) {
+      // Pattern 3: YA (shaka sign)
+      // Focus on: strong lateral movement with low center
+      else if (handShape.sideRatio > 2.2 && handShape.centralActivity < 0.35 &&
+               handShape.lateralDominance > 0.15 && handShape.totalActivity > 0.7) {
         detectedGesture = 'ya';
         confidence = 0.7;
-        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
+        console.log('🤙 DETECTED: YA (shaka movement)', gestureMetrics);
       }
       
-      // Pattern 4: TIDAK (index finger pointing upwards)
-      // Based on video and current detection: balanced sides, prominent top
-      else if (topBrightness > Math.max(0.35, avgBrightness * 0.9) && 
-               topBrightness > centerBrightness * 1.2 &&
-               brightnessDiff < Math.max(0.08, avgBrightness * 0.2) &&
-               totalBrightness > Math.max(1.0, avgBrightness * 2.5) &&
-               leftBrightness > (centerBrightness * 0.9) && rightBrightness > (centerBrightness * 0.9)) {
+      // Pattern 4: TIDAK (pointing up)
+      // Focus on: vertical movement with balanced horizontal activity
+      else if (handShape.verticalRatio > 1.15 && handShape.verticalRatio < 2.0 &&
+               handShape.sideBalance > 0.85 && handShape.sideBalance < 1.15 &&
+               handShape.lateralDominance < 0.12 && handShape.totalActivity > 0.6) {
         detectedGesture = 'tidak';
         confidence = 0.7;
-        console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
+        console.log('☝️ DETECTED: TIDAK (pointing movement)', gestureMetrics);
       }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 SPECIFIC GESTURE DEBUGGING:');
-        console.log(`   • TERIMA KASIH: Left dominant (${leftBrightness.toFixed(2)} > ${Math.max(0.6, avgBrightness * 1.5).toFixed(2)}), center (${centerBrightness.toFixed(2)} > ${Math.max(0.3, avgBrightness * 0.8).toFixed(2)}), diff (${brightnessDiff.toFixed(2)} = ${Math.max(0.2, avgBrightness * 0.4).toFixed(2)}-${Math.max(0.35, avgBrightness * 0.7).toFixed(2)})`);
-        console.log(`   • HAI: High top (${topBrightness.toFixed(2)} > ${Math.max(0.35, avgBrightness * 1.0).toFixed(2)}) + total > ${Math.max(1.3, avgBrightness * 3.2).toFixed(2)}`);
-        console.log(`   • YA: Side dominance (diff ${brightnessDiff.toFixed(2)} > ${Math.max(0.15, avgBrightness * 0.35).toFixed(2)}) + low center`);
-        console.log(`   • TIDAK: Top dominant (${topBrightness.toFixed(2)}) + low sides (diff ${brightnessDiff.toFixed(2)} < ${Math.max(0.08, avgBrightness * 0.2).toFixed(2)})`);
+        console.log('🔍 HAND SHAPE ANALYSIS:', handShape);
+        console.log('🎯 MOVEMENT PATTERN DEBUGGING:');
+        console.log(`   • TERIMA KASIH: Side ratio (${handShape.sideRatio.toFixed(2)} = 1.8-3.0), central activity (${handShape.centralActivity.toFixed(2)} = 0.15-0.4)`);
+        console.log(`   • HAI: Vertical ratio (${handShape.verticalRatio.toFixed(2)} = 1.2-2.0), side balance (${handShape.sideBalance.toFixed(2)} = 0.8-1.25)`);
+        console.log(`   • YA: Side ratio (${handShape.sideRatio.toFixed(2)} > 2.2), central activity (${handShape.centralActivity.toFixed(2)} < 0.35)`);
+        console.log(`   • TIDAK: Vertical ratio (${handShape.verticalRatio.toFixed(2)} = 1.15-2.0), lateral dominance (${handShape.lateralDominance.toFixed(2)} < 0.12)`);
         return null;
       }
       
@@ -417,6 +410,36 @@ export class BIMSignDetector {
     }
     
     return null;
+  }
+
+  private analyzeHandShape(centerBrightness: number, leftBrightness: number, rightBrightness: number, topBrightness: number) {
+    // Calculate movement-based characteristics independent of screen position
+    const maxSide = Math.max(leftBrightness, rightBrightness);
+    const minSide = Math.min(leftBrightness, rightBrightness);
+    const totalActivity = centerBrightness + leftBrightness + rightBrightness + topBrightness;
+    
+    return {
+      // Side dominance ratio (how much one side dominates over center)
+      sideRatio: maxSide / Math.max(centerBrightness, 0.01),
+      
+      // Central activity level (normalized)
+      centralActivity: centerBrightness / Math.max(totalActivity, 0.01),
+      
+      // Vertical movement ratio (top vs center)
+      verticalRatio: topBrightness / Math.max(centerBrightness, 0.01),
+      
+      // Side balance (how balanced left vs right)
+      sideBalance: maxSide / Math.max(minSide, 0.01),
+      
+      // Lateral dominance (absolute side difference)
+      lateralDominance: Math.abs(leftBrightness - rightBrightness) / Math.max(totalActivity, 0.01),
+      
+      // Vertical balance (top vs center balance)
+      verticalBalance: topBrightness / Math.max(centerBrightness, 0.01),
+      
+      // Total activity level
+      totalActivity: totalActivity
+    };
   }
 
   private calculateRegionBrightness(pixels: Uint8ClampedArray, width: number, height: number, x1: number, y1: number, x2: number, y2: number): number {
