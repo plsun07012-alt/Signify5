@@ -72,10 +72,10 @@ export function BIMInstructionCard() {
             <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-4">
               <h4 className="text-sm font-medium text-green-800 mb-1">Live Model Active:</h4>
               <ul className="text-xs text-green-700 space-y-1">
-                <li>• Using your custom Teachable Machine model for BIM detection</li>
-                <li>• App checks for signs every 200ms for fast response</li>
-                <li>• Make clear BIM signs in front of the camera</li>
-                <li>• Requires 2 consecutive detections for stability</li>
+                <li>• Enhanced for crowded/chaotic backgrounds</li>
+                <li>• Dynamic thresholds adapt to background noise</li>
+                <li>• Image preprocessing reduces background interference</li>
+                <li>• Works in busy environments and varying lighting</li>
                 <li>• Target signs: hai, terima kasih, ya, tidak</li>
               </ul>
             </div>

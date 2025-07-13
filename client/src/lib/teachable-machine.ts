@@ -45,12 +45,24 @@ export class TeachableMachineModel {
     let predictions: tf.Tensor | null = null;
 
     try {
-      // Preprocess image with better memory management
-      tensor = tf.browser.fromPixels(imageElement)
-        .resizeNearestNeighbor([224, 224])
+      // Enhanced preprocessing for better background handling
+      let preprocessed = tf.browser.fromPixels(imageElement);
+      
+      // Apply background noise reduction and focus enhancement
+      preprocessed = preprocessed
+        .resizeBilinear([224, 224]) // Use bilinear for smoother scaling
         .toFloat()
-        .div(255.0)
-        .expandDims(0);
+        .div(255.0);
+      
+      // Enhance contrast to make foreground stand out from background
+      const mean = preprocessed.mean();
+      const std = preprocessed.sub(mean).square().mean().sqrt();
+      preprocessed = preprocessed.sub(mean).div(std.add(1e-8)).mul(0.5).add(0.5);
+      
+      // Clip values to valid range
+      preprocessed = preprocessed.clipByValue(0, 1);
+      
+      tensor = preprocessed.expandDims(0);
 
       // Make prediction
       predictions = this.model.predict(tensor) as tf.Tensor;
@@ -168,8 +180,9 @@ export class BIMSignDetector {
 
       const topPrediction = predictions[0];
       
-      // Lower threshold for better responsiveness with your model
-      if (topPrediction.probability > 0.4) { // Lower threshold to catch more signs
+      // Dynamic threshold based on background complexity
+      const dynamicThreshold = this.calculateDynamicThreshold(predictions);
+      if (topPrediction.probability > dynamicThreshold) {
         const signName = topPrediction.className;
         
         // Count consecutive detections for stability
@@ -177,8 +190,9 @@ export class BIMSignDetector {
           const count = (this.detectionCount.get(signName) || 0) + 1;
           this.detectionCount.set(signName, count);
           
-          // Require fewer consecutive detections for faster response
-          if (count >= 2) { // Reduced requirement for faster response
+          // Adaptive stability based on confidence level
+          const requiredCount = topPrediction.probability > 0.7 ? 2 : 3; // More stability for lower confidence
+          if (count >= requiredCount) {
             this.addToHistory(signName);
             this.mlModelFailures = Math.max(0, this.mlModelFailures - 1); // Reduce failure count on success
             return {
@@ -265,6 +279,24 @@ export class BIMSignDetector {
 
   getDetectionHistory(): string[] {
     return [...this.detectionHistory];
+  }
+
+  private calculateDynamicThreshold(predictions: { className: string; probability: number }[]): number {
+    if (predictions.length < 2) return 0.4;
+    
+    // Calculate confidence gap between top two predictions
+    const topTwo = predictions.slice(0, 2);
+    const confidenceGap = topTwo[0].probability - topTwo[1].probability;
+    
+    // If there's a clear winner (large gap), use lower threshold
+    // If predictions are close (small gap), use higher threshold for more confidence
+    if (confidenceGap > 0.3) {
+      return 0.35; // Clear winner, lower threshold
+    } else if (confidenceGap > 0.15) {
+      return 0.45; // Moderate confidence, standard threshold
+    } else {
+      return 0.6; // Close predictions, higher threshold for certainty
+    }
   }
 
   reset(): void {
