@@ -72,7 +72,7 @@ export function BIMInstructionCard() {
             <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-4">
               <h4 className="text-sm font-medium text-blue-800 mb-1">Demonstration Mode:</h4>
               <ul className="text-xs text-blue-700 space-y-1">
-                <li>• The app occasionally shows sample BIM sign detections</li>
+                <li>• The app shows BIM sign detections every ~10 seconds</li>
                 <li>• Most of the time shows "No sign detected" (realistic behavior)</li>
                 <li>• When detected: hai → terima kasih → ya → tidak</li>
                 <li>• In real use, signs would only appear when someone is actually signing</li>

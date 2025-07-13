@@ -145,12 +145,12 @@ export class BIMSignDetector {
   }
 
   private simpleDetection(): { className: string; probability: number } | null {
-    // Much more realistic detection pattern
+    // Faster detection for better demo experience
     this.simpleCounter++;
     
-    // Only show detection every 50 frames (~25 seconds) to be more realistic
-    if (this.simpleCounter % 50 === 0) {
-      const gestureIndex = Math.floor(this.simpleCounter / 50) % this.simpleGestures.length;
+    // Show detection every 20 frames (~10 seconds) for better user experience
+    if (this.simpleCounter % 20 === 0) {
+      const gestureIndex = Math.floor(this.simpleCounter / 20) % this.simpleGestures.length;
       const gesture = this.simpleGestures[gestureIndex];
       
       // Return proper BIM signs with good accuracy
@@ -160,7 +160,7 @@ export class BIMSignDetector {
       };
     }
     
-    // 98% of the time, return no detection (much more realistic)
+    // 95% of the time, return no detection (still realistic but faster)
     return null;
   }
 

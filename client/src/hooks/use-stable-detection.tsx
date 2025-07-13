@@ -29,12 +29,12 @@ export function useStableDetection() {
           clearTimeout(detectionTimeoutRef.current);
         }
 
-        // Keep the detection visible for 3 seconds, then clear
+        // Keep the detection visible for 2.5 seconds, then clear
         detectionTimeoutRef.current = setTimeout(() => {
           setStableDetection(null);
           consecutiveCountRef.current = 0;
           lastGestureRef.current = '';
-        }, 3000);
+        }, 2500);
       }
     } else {
       // When no detection, gradually reduce counter
