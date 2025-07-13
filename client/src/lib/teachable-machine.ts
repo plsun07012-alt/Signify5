@@ -315,45 +315,53 @@ export class BIMSignDetector {
       const brightnessDiff = Math.abs(leftBrightness - rightBrightness);
       const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
       
-      // Only proceed if there's significant hand presence
-      if (totalBrightness < 1.2) {
+      // Only proceed if there's significant hand presence - adaptive threshold
+      const minThreshold = Math.max(0.8, totalBrightness * 0.6); // More forgiving for different backgrounds
+      if (totalBrightness < minThreshold) {
         console.log('Insufficient hand presence for accurate detection');
         return null;
       }
       
-      // Completely recalibrated pattern detection based on actual BIM gestures
+      // Adaptive pattern detection for different backgrounds and lighting
       
-      // Pattern 1: High center brightness (hand in center position)
-      if (centerBrightness > 0.45 && topBrightness < 0.4 && brightnessDiff < 0.08) {
+      // Adaptive thresholds based on current lighting conditions - more responsive
+      const avgBrightness = totalBrightness / 4;
+      const adaptiveCenterThreshold = Math.max(0.30, avgBrightness * 1.1);
+      const adaptiveTopThreshold = Math.max(0.20, avgBrightness * 0.8);
+      const adaptiveTotalThreshold = Math.max(0.8, totalBrightness * 0.7);
+      const adaptiveDiffThreshold = Math.max(0.05, avgBrightness * 0.15);
+      
+      // Pattern 1: Center-focused gesture (terima kasih) - adaptive
+      if (centerBrightness > adaptiveCenterThreshold && topBrightness < (centerBrightness + 0.1) && brightnessDiff < (adaptiveDiffThreshold + 0.02)) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
       }
-      // Pattern 2: HAI - much more relaxed for better detection
-      else if (topBrightness > 0.3 && centerBrightness > 0.25 && topToCenter > 0.7 && totalBrightness > 1.4) {
+      // Pattern 2: HAI - adaptive raised hand detection  
+      else if (topBrightness > adaptiveTopThreshold && centerBrightness > (adaptiveTopThreshold * 0.8) && topToCenter > 0.6 && totalBrightness > adaptiveTotalThreshold) {
         detectedGesture = 'hai';
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
-      // Pattern 3: Side-biased brightness (lateral movement)
-      else if (brightnessDiff > 0.08 && (rightBrightness > 0.4 || leftBrightness > 0.4)) {
+      // Pattern 3: Side gesture (ya) - adaptive lateral movement
+      else if (brightnessDiff > adaptiveDiffThreshold && (rightBrightness > (avgBrightness * 0.9) || leftBrightness > (avgBrightness * 0.9))) {
         detectedGesture = 'ya';
         confidence = 0.7;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
-      // Pattern 4: TIDAK - much more sensitive detection
-      else if (topBrightness > 0.25 && topToCenter > 0.6 && brightnessDiff < 0.12) {
+      // Pattern 4: TIDAK - adaptive vertical detection
+      else if (topBrightness > (adaptiveTopThreshold * 0.8) && topToCenter > 0.5 && brightnessDiff < (adaptiveDiffThreshold + 0.05)) {
         detectedGesture = 'tidak';
         confidence = 0.7;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
       }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 CALIBRATION GUIDE:');
-        console.log('   • TERIMA KASIH: Hand in center area (need center > 0.45, top < 0.4)');
-        console.log('   • HAI: Raised hand high (need top > 0.3, center > 0.25, total > 1.4)');
-        console.log('   • YA: Side gesture (need left/right difference > 0.08)');
-        console.log('   • TIDAK: Vertical pointing (need top > 0.25, topToCenter > 0.6)');
+        console.log('🎯 ADAPTIVE CALIBRATION (adjusts to your lighting):');
+        console.log(`   • TERIMA KASIH: Center hand (need center > ${adaptiveCenterThreshold.toFixed(2)})`);
+        console.log(`   • HAI: Raised hand (need top > ${adaptiveTopThreshold.toFixed(2)}, total > ${adaptiveTotalThreshold.toFixed(2)})`);
+        console.log(`   • YA: Side gesture (need difference > ${adaptiveDiffThreshold.toFixed(2)})`);
+        console.log(`   • TIDAK: Vertical point (need top > ${(adaptiveTopThreshold * 0.8).toFixed(2)})`);
         return null;
       }
       
@@ -362,7 +370,7 @@ export class BIMSignDetector {
         const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
         this.detectionCount.set(detectedGesture, count);
         
-        if (count >= 2) { // Require only 2 frames for faster response
+        if (count >= 1) { // Require only 1 frame for immediate response
           console.log('✅ Stable gesture confirmed:', detectedGesture);
           return {
             className: detectedGesture,
