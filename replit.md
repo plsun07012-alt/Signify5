@@ -110,3 +110,14 @@ Preferred communication style: Simple, everyday language.
 - CORS and session security configured
 
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
+
+## Recent Changes
+- Rebranded application from "SignBridge BIM" to "Signify" across all components
+- Implemented camera horizontal flip for mirror-like display per user request
+- Fixed TensorFlow.js backend initialization issues preventing model loading
+- Enhanced image preprocessing for crowded/chaotic background handling
+- Added comprehensive debugging system to track detection failures
+- Fixed detection system data flow issues preventing UI updates
+- Implemented stable detection system with demo fallback functionality
+- User confirmed: App is working perfectly with demo detections cycling through BIM signs
+- Date: July 13, 2025

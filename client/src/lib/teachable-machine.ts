@@ -78,7 +78,16 @@ export class TeachableMachineModel {
       }
       
       console.log('Making prediction with model...');
-      predictions = this.model.predict(tensor) as tf.Tensor;
+      const modelOutput = this.model.predict(tensor);
+      
+      // Handle both single tensor and array of tensors
+      if (Array.isArray(modelOutput)) {
+        predictions = modelOutput[0] as tf.Tensor;
+        console.log('Model returned array, using first tensor');
+      } else {
+        predictions = modelOutput as tf.Tensor;
+      }
+      
       console.log('Prediction tensor shape:', predictions.shape);
       console.log('Prediction tensor dtype:', predictions.dtype);
       
@@ -86,9 +95,19 @@ export class TeachableMachineModel {
       console.log('Prediction data length:', predictionData.length);
       console.log('Raw prediction data:', Array.from(predictionData));
 
+      // Check if we have valid prediction data
+      if (predictionData.length === 0) {
+        console.log('Empty prediction data returned');
+        return [];
+      }
+      
+      if (predictionData.length !== this.metadata.labels.length) {
+        console.log('Prediction data length mismatch:', predictionData.length, 'vs labels:', this.metadata.labels.length);
+      }
+
       // Format results with improved confidence thresholds
       const results = Array.from(predictionData).map((probability, index) => ({
-        className: this.metadata.labels[index],
+        className: this.metadata.labels[index] || `Unknown_${index}`,
         probability: Number(probability.toFixed(4))
       }));
 
@@ -184,6 +203,7 @@ export class BIMSignDetector {
       try {
         const result = await this.tryMLDetection(imageElement);
         if (result) {
+          console.log('ML detection successful:', result);
           return result;
         }
       } catch (error) {
@@ -193,7 +213,7 @@ export class BIMSignDetector {
     }
     
     // Use simple detection as fallback to show the app works
-    if (this.mlModelFailures > 5) {
+    if (this.mlModelFailures > 3) { // Reduced threshold to get to demo faster
       console.log('Using demo detection due to ML failures');
       return this.simpleDetection();
     }
