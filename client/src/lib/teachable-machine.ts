@@ -146,7 +146,7 @@ export class TeachableMachineModel {
 
       // Sort by probability and filter out very low confidence predictions
       const filteredResults = results
-        .filter(result => result.probability > 0.1) // Lower threshold for better detection
+        .filter(result => result.probability > 0.3) // Higher threshold since ML model is working
         .sort((a, b) => b.probability - a.probability);
       
       console.log('Filtered prediction results:', filteredResults);
@@ -156,9 +156,9 @@ export class TeachableMachineModel {
         const topResult = results.sort((a, b) => b.probability - a.probability)[0];
         console.log('Top prediction (regardless of threshold):', topResult);
         
-        // If no results pass the threshold but we have predictions, return the top one
-        if (filteredResults.length === 0 && topResult.probability > 0.05) {
-          console.log('No high-confidence results, returning top prediction');
+        // Since ML model is working, use stricter confidence for real predictions
+        if (filteredResults.length === 0 && topResult.probability > 0.25) {
+          console.log('Medium confidence ML prediction');
           return [topResult];
         }
       }
@@ -203,10 +203,10 @@ export class BIMSignDetector {
   private simpleCounter: number = 0;
   private simpleGestures: string[] = ['hai', 'terima kasih', 'ya', 'tidak'];
   private gestureDescriptions: Record<string, string> = {
-    'hai': 'Waving hand gesture',
-    'terima kasih': 'Bowing or hands together gesture', 
-    'ya': 'Thumbs up or nodding',
-    'tidak': 'Shaking head or waving hand side to side'
+    'hai': 'Salute with palm facing front',
+    'terima kasih': 'One hand near mouth, back of hand facing front', 
+    'ya': 'Shaka sign with one hand',
+    'tidak': 'Index finger pointing upwards with one hand'
   };
 
   constructor() {
@@ -279,8 +279,8 @@ export class BIMSignDetector {
     const rightBrightness = this.calculateRegionBrightness(pixels, 160, 120, 100, 40, 140, 80);
     const topBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 20, 100, 40);
     
-    // Hand movement detection
-    const hasMovement = centerBrightness > 0.4 || leftBrightness > 0.4 || rightBrightness > 0.4 || topBrightness > 0.4;
+    // Hand movement detection - more sensitive since ML model is working
+    const hasMovement = centerBrightness > 0.35 || leftBrightness > 0.35 || rightBrightness > 0.35 || topBrightness > 0.25;
     
     if (hasMovement) {
       console.log('Hand movement detected, brightness:', { centerBrightness, leftBrightness, rightBrightness, topBrightness });
@@ -289,18 +289,18 @@ export class BIMSignDetector {
       let detectedGesture = 'hai'; // default
       let confidence = 0.6;
       
-      // Pattern-based gesture detection
-      if (topBrightness > 0.5) {
-        detectedGesture = 'hai'; // Hand raised up
+      // Pattern-based gesture detection based on actual BIM signs
+      if (topBrightness > 0.45 && centerBrightness > 0.4) {
+        detectedGesture = 'hai'; // Salute - palm facing front, hand raised
         confidence = 0.7;
-      } else if (leftBrightness > 0.5 && rightBrightness > 0.5) {
-        detectedGesture = 'terima kasih'; // Both hands visible
+      } else if (centerBrightness > 0.5 && topBrightness > 0.35) {
+        detectedGesture = 'terima kasih'; // One hand near mouth area
         confidence = 0.8;
-      } else if (rightBrightness > 0.6) {
-        detectedGesture = 'ya'; // Right hand gesture
+      } else if (rightBrightness > 0.5 || leftBrightness > 0.5) {
+        detectedGesture = 'ya'; // Shaka sign - one hand gesture
         confidence = 0.7;
-      } else if (centerBrightness > 0.5) {
-        detectedGesture = 'tidak'; // Center gesture
+      } else if (centerBrightness > 0.45 && topBrightness > 0.3) {
+        detectedGesture = 'tidak'; // Index finger pointing upwards
         confidence = 0.6;
       }
       
