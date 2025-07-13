@@ -1,0 +1,122 @@
+import { useState, useEffect } from 'react';
+import { Settings, Hand } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/hooks/use-toast';
+import { CameraView } from '@/components/camera-view';
+import { TranslationDisplay } from '@/components/translation-display';
+import { VoiceInput } from '@/components/voice-input';
+import { ModeToggle } from '@/components/mode-toggle';
+import { InstructionsModal } from '@/components/instructions-modal';
+import type { AppMode, TranslationHistory } from '@/types';
+
+export default function Home() {
+  const [currentMode, setCurrentMode] = useState<AppMode>('camera');
+  const [currentTranslation, setCurrentTranslation] = useState('');
+  const [speechText, setSpeechText] = useState('');
+  const [translationHistory, setTranslationHistory] = useState<TranslationHistory[]>([]);
+  const [showInstructions, setShowInstructions] = useState(false);
+  const { toast } = useToast();
+
+  // Show instructions on first visit
+  useEffect(() => {
+    const hasSeenInstructions = localStorage.getItem('signbridge_instructions_seen');
+    if (!hasSeenInstructions) {
+      setShowInstructions(true);
+      localStorage.setItem('signbridge_instructions_seen', 'true');
+    }
+  }, []);
+
+  const handleGestureDetected = (gesture: string) => {
+    if (gesture !== currentTranslation) {
+      setCurrentTranslation(gesture);
+      addToHistory(gesture, 'sign-to-text');
+    }
+  };
+
+  const handleSpeechDetected = (text: string) => {
+    if (text !== speechText) {
+      setSpeechText(text);
+      addToHistory(text, 'speech-to-text');
+    }
+  };
+
+  const addToHistory = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
+    const newItem: TranslationHistory = {
+      id: Date.now().toString(),
+      text,
+      timestamp: new Date(),
+      type
+    };
+
+    setTranslationHistory(prev => [newItem, ...prev.slice(0, 9)]); // Keep last 10 items
+  };
+
+  const handleCloseInstructions = () => {
+    setShowInstructions(false);
+  };
+
+  const currentDisplayText = currentMode === 'camera' ? currentTranslation : speechText;
+
+  return (
+    <div className="min-h-screen bg-gray-50 relative overflow-hidden">
+      {/* Header */}
+      <header className="bg-white shadow-sm border-b border-gray-200 relative z-30">
+        <div className="px-4 py-3 flex items-center justify-between">
+          <div className="flex items-center space-x-3">
+            <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
+              <Hand className="w-4 h-4 text-white" />
+            </div>
+            <h1 className="text-xl font-semibold text-gray-900">SignBridge</h1>
+          </div>
+          <Button
+            onClick={() => setShowInstructions(true)}
+            variant="ghost"
+            size="sm"
+            className="p-2 text-gray-600 hover:text-gray-900"
+          >
+            <Settings className="w-5 h-5" />
+          </Button>
+        </div>
+      </header>
+
+      {/* Main Content */}
+      <main className="relative">
+        {currentMode === 'camera' ? (
+          <CameraView
+            isActive={currentMode === 'camera'}
+            onGestureDetected={handleGestureDetected}
+          />
+        ) : (
+          <div className="aspect-[4/3] sm:aspect-video max-h-[60vh] bg-gradient-to-br from-blue-800 to-blue-900 flex items-center justify-center">
+            <div className="text-center text-white">
+              <Settings className="w-16 h-16 mb-3 opacity-50 mx-auto" />
+              <p className="text-lg font-medium mb-2">Voice Mode Active</p>
+              <p className="text-sm opacity-75">Use the microphone below to speak</p>
+            </div>
+          </div>
+        )}
+
+        <TranslationDisplay
+          currentText={currentDisplayText}
+          history={translationHistory}
+        />
+
+        {currentMode === 'voice' && (
+          <VoiceInput onSpeechDetected={handleSpeechDetected} />
+        )}
+      </main>
+
+      {/* Mode Toggle */}
+      <ModeToggle
+        currentMode={currentMode}
+        onModeChange={setCurrentMode}
+      />
+
+      {/* Instructions Modal */}
+      <InstructionsModal
+        isVisible={showInstructions}
+        onClose={handleCloseInstructions}
+      />
+    </div>
+  );
+}
