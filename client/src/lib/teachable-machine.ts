@@ -331,8 +331,8 @@ export class BIMSignDetector {
       const adaptiveTotalThreshold = Math.max(0.8, totalBrightness * 0.7);
       const adaptiveDiffThreshold = Math.max(0.05, avgBrightness * 0.15);
       
-      // Pattern 1: Center-focused gesture (terima kasih) - adaptive
-      if (centerBrightness > adaptiveCenterThreshold && topBrightness < (centerBrightness + 0.1) && brightnessDiff < (adaptiveDiffThreshold + 0.02)) {
+      // Pattern 1: Center-focused gesture (terima kasih) - much more flexible
+      if (centerBrightness > (adaptiveCenterThreshold * 0.8) && brightnessDiff < (adaptiveDiffThreshold + 0.05)) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
@@ -343,8 +343,8 @@ export class BIMSignDetector {
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
-      // Pattern 3: Side gesture (ya) - adaptive lateral movement
-      else if (brightnessDiff > adaptiveDiffThreshold && (rightBrightness > (avgBrightness * 0.9) || leftBrightness > (avgBrightness * 0.9))) {
+      // Pattern 3: Side gesture (ya) - adaptive lateral movement - more specific to avoid conflicts
+      else if (brightnessDiff > (adaptiveDiffThreshold + 0.02) && (rightBrightness > (avgBrightness * 0.9) || leftBrightness > (avgBrightness * 0.9)) && centerBrightness < (adaptiveCenterThreshold * 0.9)) {
         detectedGesture = 'ya';
         confidence = 0.7;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
@@ -357,10 +357,13 @@ export class BIMSignDetector {
       }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 ADAPTIVE CALIBRATION (adjusts to your lighting):');
-        console.log(`   • TERIMA KASIH: Center hand (need center > ${adaptiveCenterThreshold.toFixed(2)})`);
+        console.log('🎯 DEBUGGING TERIMA KASIH - Try this gesture now:');
+        console.log(`   • Your center brightness: ${centerBrightness.toFixed(2)} (need > ${(adaptiveCenterThreshold * 0.8).toFixed(2)})`);
+        console.log(`   • Your side difference: ${brightnessDiff.toFixed(2)} (need < ${(adaptiveDiffThreshold + 0.05).toFixed(2)})`);
+        console.log(`   • Pattern priority: TERIMA KASIH > HAI > YA > TIDAK`);
+        console.log('🎯 ADAPTIVE CALIBRATION:');
         console.log(`   • HAI: Raised hand (need top > ${adaptiveTopThreshold.toFixed(2)}, total > ${adaptiveTotalThreshold.toFixed(2)})`);
-        console.log(`   • YA: Side gesture (need difference > ${adaptiveDiffThreshold.toFixed(2)})`);
+        console.log(`   • YA: Side gesture (need difference > ${(adaptiveDiffThreshold + 0.02).toFixed(2)})`);
         console.log(`   • TIDAK: Vertical point (need top > ${(adaptiveTopThreshold * 0.8).toFixed(2)})`);
         return null;
       }
