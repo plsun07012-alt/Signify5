@@ -300,10 +300,17 @@ export class BIMSignDetector {
       
       console.log('Gesture analysis:', {
         topToCenter: topToCenter.toFixed(2),
-        leftToRight: leftToRight.toFixed(2)
+        leftToRight: leftToRight.toFixed(2),
+        leftRightDiff: Math.abs(leftBrightness - rightBrightness).toFixed(2)
       });
       
-      if (topBrightness > 0.45 && topToCenter > 1.1) {
+      // Check for YA (shaka) first since it's having detection issues
+      if ((rightBrightness > 0.4 && leftBrightness < 0.4 && Math.abs(rightBrightness - leftBrightness) > 0.05) || 
+          (leftBrightness > 0.4 && rightBrightness < 0.4 && Math.abs(leftBrightness - rightBrightness) > 0.05)) {
+        detectedGesture = 'ya'; // Shaka - one side clearly brighter
+        confidence = 0.7;
+        console.log('Pattern match: YA (shaka sign)');
+      } else if (topBrightness > 0.45 && topToCenter > 1.1) {
         detectedGesture = 'hai'; // Salute - hand clearly raised high
         confidence = 0.8;
         console.log('Pattern match: HAI (salute)');
@@ -311,10 +318,6 @@ export class BIMSignDetector {
         detectedGesture = 'terima kasih'; // Hand near mouth/face area
         confidence = 0.7;
         console.log('Pattern match: TERIMA KASIH (hand near mouth)');
-      } else if ((rightBrightness > 0.45 && leftBrightness < 0.35) || (leftBrightness > 0.45 && rightBrightness < 0.35)) {
-        detectedGesture = 'ya'; // Shaka - one side clearly brighter
-        confidence = 0.7;
-        console.log('Pattern match: YA (shaka sign)');
       } else if (centerBrightness > 0.35 && topBrightness > 0.3 && Math.abs(topBrightness - centerBrightness) < 0.15) {
         detectedGesture = 'tidak'; // Finger pointing - center and top similar
         confidence = 0.6;
