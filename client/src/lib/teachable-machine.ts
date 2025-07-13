@@ -294,9 +294,11 @@ export class BIMSignDetector {
       let detectedGesture = 'hai'; // default
       let confidence = 0.6;
       
-      // Pattern-based gesture detection based on actual BIM signs
+      // Enhanced pattern-based gesture detection for better accuracy
       const topToCenter = topBrightness / Math.max(centerBrightness, 0.1);
       const leftToRight = leftBrightness / Math.max(rightBrightness, 0.1);
+      const leftRightDiff = Math.abs(leftBrightness - rightBrightness);
+      const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
       
       const gestureMetrics = {
         center: parseFloat(centerBrightness.toFixed(2)),
@@ -305,15 +307,11 @@ export class BIMSignDetector {
         top: parseFloat(topBrightness.toFixed(2)),
         topToCenter: parseFloat(topToCenter.toFixed(2)),
         leftToRight: parseFloat(leftToRight.toFixed(2)),
-        leftRightDiff: parseFloat(Math.abs(leftBrightness - rightBrightness).toFixed(2)),
-        totalBrightness: parseFloat((centerBrightness + leftBrightness + rightBrightness + topBrightness).toFixed(2))
+        leftRightDiff: parseFloat(leftRightDiff.toFixed(2)),
+        totalBrightness: parseFloat(totalBrightness.toFixed(2))
       };
       
       console.log('🔍 GESTURE METRICS:', gestureMetrics);
-      
-      // More accurate gesture detection with stricter requirements
-      const brightnessDiff = Math.abs(leftBrightness - rightBrightness);
-      const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
       
       // Only proceed if there's significant hand presence
       if (totalBrightness < 1.2) {
@@ -324,7 +322,7 @@ export class BIMSignDetector {
       // Completely recalibrated pattern detection based on actual BIM gestures
       
       // Pattern 1: High center brightness (hand in center position)
-      if (centerBrightness > 0.45 && topBrightness < 0.4 && brightnessDiff < 0.08) {
+      if (centerBrightness > 0.45 && topBrightness < 0.4 && leftRightDiff < 0.08) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
@@ -336,13 +334,13 @@ export class BIMSignDetector {
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
       // Pattern 3: Side-biased brightness (lateral movement)
-      else if (brightnessDiff > 0.08 && (rightBrightness > 0.4 || leftBrightness > 0.4)) {
+      else if (leftRightDiff > 0.08 && (rightBrightness > 0.4 || leftBrightness > 0.4)) {
         detectedGesture = 'ya';
         confidence = 0.7;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
       // Pattern 4: TIDAK - much more sensitive detection
-      else if (topBrightness > 0.25 && topToCenter > 0.6 && brightnessDiff < 0.12) {
+      else if (topBrightness > 0.25 && topToCenter > 0.6 && leftRightDiff < 0.12) {
         detectedGesture = 'tidak';
         confidence = 0.7;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
