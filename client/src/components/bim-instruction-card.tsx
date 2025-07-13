@@ -69,13 +69,13 @@ export function BIMInstructionCard() {
               </div>
             ))}
             
-            <div className="bg-red-50 border border-red-200 rounded-lg p-3 mt-4">
-              <h4 className="text-sm font-medium text-red-800 mb-1">Model Status:</h4>
-              <ul className="text-xs text-red-700 space-y-1">
-                <li>• Machine learning model needs to be properly configured</li>
-                <li>• Currently only shows "No sign detected" (waiting for real model)</li>
-                <li>• Need a working Teachable Machine model URL for BIM detection</li>
-                <li>• Once connected, the app will detect real BIM signs from your camera</li>
+            <div className="bg-green-50 border border-green-200 rounded-lg p-3 mt-4">
+              <h4 className="text-sm font-medium text-green-800 mb-1">Live Model Active:</h4>
+              <ul className="text-xs text-green-700 space-y-1">
+                <li>• Using your custom Teachable Machine model for BIM detection</li>
+                <li>• App checks for signs every 200ms for fast response</li>
+                <li>• Make clear BIM signs in front of the camera</li>
+                <li>• Requires 2 consecutive detections for stability</li>
                 <li>• Target signs: hai, terima kasih, ya, tidak</li>
               </ul>
             </div>

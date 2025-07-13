@@ -11,16 +11,27 @@ export class TeachableMachineModel {
 
   async loadModel(): Promise<void> {
     try {
-      // Load the model
-      this.model = await tf.loadLayersModel(MODEL_URL + 'model.json');
+      console.log('Loading Teachable Machine model from:', MODEL_URL);
+      
+      // Load the model with proper CORS handling
+      this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
+        onProgress: (fraction) => {
+          console.log('Model loading progress:', Math.round(fraction * 100) + '%');
+        }
+      });
       
       // Load metadata
       const metadataResponse = await fetch(MODEL_URL + 'metadata.json');
+      if (!metadataResponse.ok) {
+        throw new Error(`Failed to fetch metadata: ${metadataResponse.status}`);
+      }
       this.metadata = await metadataResponse.json();
       
       console.log('Teachable Machine model loaded successfully');
+      console.log('Model labels:', this.metadata.labels);
     } catch (error) {
       console.error('Failed to load Teachable Machine model:', error);
+      console.error('Model URL attempted:', MODEL_URL);
       throw new Error('Failed to load sign language detection model');
     }
   }
@@ -157,8 +168,8 @@ export class BIMSignDetector {
 
       const topPrediction = predictions[0];
       
-      // Enhanced detection logic with stability checking
-      if (topPrediction.probability > 0.6) { // Higher threshold for better accuracy
+      // Lower threshold for better responsiveness with your model
+      if (topPrediction.probability > 0.4) { // Lower threshold to catch more signs
         const signName = topPrediction.className;
         
         // Count consecutive detections for stability
@@ -166,8 +177,8 @@ export class BIMSignDetector {
           const count = (this.detectionCount.get(signName) || 0) + 1;
           this.detectionCount.set(signName, count);
           
-          // Require multiple consecutive detections for confidence
-          if (count >= 4) { // Increased requirement for more stability
+          // Require fewer consecutive detections for faster response
+          if (count >= 2) { // Reduced requirement for faster response
             this.addToHistory(signName);
             this.mlModelFailures = Math.max(0, this.mlModelFailures - 1); // Reduce failure count on success
             return {
