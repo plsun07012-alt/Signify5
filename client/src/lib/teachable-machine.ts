@@ -324,47 +324,55 @@ export class BIMSignDetector {
       
       // Adaptive pattern detection for different backgrounds and lighting
       
-      // Completely rebuilt detection patterns based on observed gesture data
+      // Rebuilt based on actual BIM gestures and observed data patterns
       const avgBrightness = totalBrightness / 4;
       
-      // Clear gesture patterns based on actual BIM characteristics
+      // BIM-specific gesture patterns matching video references and actual data
       
-      // Pattern 1: TERIMA KASIH (hand near mouth) - strong center, balanced sides
-      if (centerBrightness > Math.max(0.4, avgBrightness * 1.2) && 
-          brightnessDiff < Math.max(0.15, avgBrightness * 0.4) &&
-          centerBrightness > Math.max(leftBrightness, rightBrightness) &&
-          topBrightness < (centerBrightness + 0.2)) {
+      // Pattern 1: TERIMA KASIH (hand near mouth, back of hand facing front)
+      // Based on actual gesture data: left side dominance, moderate center, balanced positioning
+      if (leftBrightness > Math.max(0.6, avgBrightness * 1.5) && 
+          centerBrightness > Math.max(0.3, avgBrightness * 0.8) &&
+          centerBrightness < leftBrightness * 0.6 &&
+          brightnessDiff > Math.max(0.2, avgBrightness * 0.4) &&
+          brightnessDiff < Math.max(0.35, avgBrightness * 0.7) &&
+          topBrightness > centerBrightness * 0.9 &&
+          totalBrightness > Math.max(1.8, avgBrightness * 4.0)) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
-        console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
+        console.log('🙏 DETECTED: TERIMA KASIH (left-dominant hand near mouth)', gestureMetrics);
       }
       
-      // Pattern 2: HAI (raised hand salute) - high top, good total presence
-      else if (topBrightness > Math.max(0.4, avgBrightness * 1.0) && 
-               topBrightness > centerBrightness &&
-               totalBrightness > Math.max(1.5, avgBrightness * 4.0) &&
-               brightnessDiff < Math.max(0.2, avgBrightness * 0.5)) {
+      // Pattern 2: HAI (salute with palm facing front)
+      // Based on video: raised hand in salute position, top-heavy
+      else if (topBrightness > Math.max(0.35, avgBrightness * 1.0) && 
+               topBrightness > centerBrightness * 1.1 &&
+               totalBrightness > Math.max(1.3, avgBrightness * 3.2) &&
+               brightnessDiff < Math.max(0.15, avgBrightness * 0.4)) {
         detectedGesture = 'hai';
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
       
-      // Pattern 3: YA (shaka sign) - VERY strict to prevent false positives
-      else if (brightnessDiff > Math.max(0.2, avgBrightness * 0.4) && 
-               (leftBrightness > centerBrightness * 1.8 || rightBrightness > centerBrightness * 1.8) &&
-               centerBrightness < Math.max(0.4, avgBrightness * 0.8) &&
-               totalBrightness > Math.max(1.5, avgBrightness * 3.5) &&
-               Math.max(leftBrightness, rightBrightness) > Math.max(0.6, avgBrightness * 1.5)) {
+      // Pattern 3: YA (shaka sign with one hand) 
+      // Based on video: thumb and pinky extended, strong side bias
+      else if (brightnessDiff > Math.max(0.15, avgBrightness * 0.35) && 
+               (leftBrightness > centerBrightness * 1.5 || rightBrightness > centerBrightness * 1.5) &&
+               centerBrightness < Math.max(0.4, avgBrightness * 0.9) &&
+               totalBrightness > Math.max(1.3, avgBrightness * 3.0) &&
+               Math.max(leftBrightness, rightBrightness) > Math.max(0.5, avgBrightness * 1.2)) {
         detectedGesture = 'ya';
         confidence = 0.7;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
       
-      // Pattern 4: TIDAK (pointing up) - vertical dominance
+      // Pattern 4: TIDAK (index finger pointing upwards)
+      // Based on video and current detection: balanced sides, prominent top
       else if (topBrightness > Math.max(0.35, avgBrightness * 0.9) && 
-               topBrightness > centerBrightness * 1.3 &&
-               brightnessDiff < Math.max(0.12, avgBrightness * 0.3) &&
-               totalBrightness > Math.max(1.0, avgBrightness * 3.0)) {
+               topBrightness > centerBrightness * 1.2 &&
+               brightnessDiff < Math.max(0.08, avgBrightness * 0.2) &&
+               totalBrightness > Math.max(1.0, avgBrightness * 2.5) &&
+               leftBrightness > (centerBrightness * 0.9) && rightBrightness > (centerBrightness * 0.9)) {
         detectedGesture = 'tidak';
         confidence = 0.7;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
@@ -372,9 +380,9 @@ export class BIMSignDetector {
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
         console.log('🎯 SPECIFIC GESTURE DEBUGGING:');
-        console.log(`   • TERIMA KASIH: Center (${centerBrightness.toFixed(2)}) > sides (L:${leftBrightness.toFixed(2)}, R:${rightBrightness.toFixed(2)}) + low diff (${brightnessDiff.toFixed(2)})`);
-        console.log(`   • HAI: High top (${topBrightness.toFixed(2)}) > center (${centerBrightness.toFixed(2)}) + total > ${Math.max(1.2, avgBrightness * 3.5).toFixed(2)}`);
-        console.log(`   • YA: Side dominance (diff ${brightnessDiff.toFixed(2)} > ${Math.max(0.1, avgBrightness * 0.25).toFixed(2)}) + low center`);
+        console.log(`   • TERIMA KASIH: Left dominant (${leftBrightness.toFixed(2)} > ${Math.max(0.6, avgBrightness * 1.5).toFixed(2)}), center (${centerBrightness.toFixed(2)} > ${Math.max(0.3, avgBrightness * 0.8).toFixed(2)}), diff (${brightnessDiff.toFixed(2)} = ${Math.max(0.2, avgBrightness * 0.4).toFixed(2)}-${Math.max(0.35, avgBrightness * 0.7).toFixed(2)})`);
+        console.log(`   • HAI: High top (${topBrightness.toFixed(2)} > ${Math.max(0.35, avgBrightness * 1.0).toFixed(2)}) + total > ${Math.max(1.3, avgBrightness * 3.2).toFixed(2)}`);
+        console.log(`   • YA: Side dominance (diff ${brightnessDiff.toFixed(2)} > ${Math.max(0.15, avgBrightness * 0.35).toFixed(2)}) + low center`);
         console.log(`   • TIDAK: Top dominant (${topBrightness.toFixed(2)}) + low sides (diff ${brightnessDiff.toFixed(2)} < ${Math.max(0.08, avgBrightness * 0.2).toFixed(2)})`);
         return null;
       }
