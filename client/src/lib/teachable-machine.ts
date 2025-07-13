@@ -94,10 +94,35 @@ export class TeachableMachineModel {
       
       console.log('Prediction tensor shape:', predictions.shape);
       console.log('Prediction tensor dtype:', predictions.dtype);
+      console.log('Prediction tensor size:', predictions.size);
       
-      const predictionData = await predictions.data();
-      console.log('Prediction data length:', predictionData.length);
-      console.log('Raw prediction data:', Array.from(predictionData));
+      // Check if the prediction tensor is empty
+      if (predictions.size === 0) {
+        console.log('Prediction tensor is empty');
+        return [];
+      }
+      
+      // Try different ways to extract data
+      let predictionData: Float32Array | Int32Array | Uint8Array;
+      
+      try {
+        predictionData = await predictions.data();
+        console.log('Prediction data length:', predictionData.length);
+        console.log('Raw prediction data:', Array.from(predictionData));
+      } catch (dataError) {
+        console.error('Error getting prediction data:', dataError);
+        
+        // Try alternative method
+        try {
+          const syncData = predictions.dataSync();
+          predictionData = syncData;
+          console.log('Sync prediction data length:', predictionData.length);
+          console.log('Sync raw prediction data:', Array.from(predictionData));
+        } catch (syncError) {
+          console.error('Error getting sync prediction data:', syncError);
+          return [];
+        }
+      }
 
       // Check if we have valid prediction data
       if (predictionData.length === 0) {
@@ -121,7 +146,7 @@ export class TeachableMachineModel {
 
       // Sort by probability and filter out very low confidence predictions
       const filteredResults = results
-        .filter(result => result.probability > 0.3) // Require higher confidence for real detection
+        .filter(result => result.probability > 0.1) // Lower threshold for better detection
         .sort((a, b) => b.probability - a.probability);
       
       console.log('Filtered prediction results:', filteredResults);
@@ -130,6 +155,12 @@ export class TeachableMachineModel {
       if (results.length > 0) {
         const topResult = results.sort((a, b) => b.probability - a.probability)[0];
         console.log('Top prediction (regardless of threshold):', topResult);
+        
+        // If no results pass the threshold but we have predictions, return the top one
+        if (filteredResults.length === 0 && topResult.probability > 0.05) {
+          console.log('No high-confidence results, returning top prediction');
+          return [topResult];
+        }
       }
       
       return filteredResults;
