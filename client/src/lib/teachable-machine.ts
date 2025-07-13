@@ -115,9 +115,9 @@ export class BIMSignDetector {
   }
 
   async detectSign(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
-    // If using simple detection mode
-    if (this.useSimpleDetection || this.mlModelFailures > 5) {
-      return this.simpleDetection();
+    // No simple detection - only return real ML model results
+    if (!this.teachableModel.isLoaded()) {
+      return null;
     }
 
     try {
@@ -134,33 +134,15 @@ export class BIMSignDetector {
       console.error('BIM detection error:', error);
       this.mlModelFailures++;
       
-      // Switch to simple detection after too many failures
-      if (this.mlModelFailures > 5) {
-        this.useSimpleDetection = true;
-        return this.simpleDetection();
-      }
+      // Don't switch to simple detection - just return null
       
       return null;
     }
   }
 
   private simpleDetection(): { className: string; probability: number } | null {
-    // Faster detection for better demo experience
-    this.simpleCounter++;
-    
-    // Show detection every 20 frames (~10 seconds) for better user experience
-    if (this.simpleCounter % 20 === 0) {
-      const gestureIndex = Math.floor(this.simpleCounter / 20) % this.simpleGestures.length;
-      const gesture = this.simpleGestures[gestureIndex];
-      
-      // Return proper BIM signs with good accuracy
-      return {
-        className: gesture,
-        probability: 0.88
-      };
-    }
-    
-    // 95% of the time, return no detection (still realistic but faster)
+    // Disable fake demo detections completely
+    // Only real ML model detections should be shown
     return null;
   }
 

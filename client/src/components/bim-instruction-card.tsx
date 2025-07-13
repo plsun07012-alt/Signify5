@@ -69,14 +69,14 @@ export function BIMInstructionCard() {
               </div>
             ))}
             
-            <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 mt-4">
-              <h4 className="text-sm font-medium text-blue-800 mb-1">Demonstration Mode:</h4>
-              <ul className="text-xs text-blue-700 space-y-1">
-                <li>• The app shows BIM sign detections every ~10 seconds</li>
-                <li>• Most of the time shows "No sign detected" (realistic behavior)</li>
-                <li>• When detected: hai → terima kasih → ya → tidak</li>
-                <li>• In real use, signs would only appear when someone is actually signing</li>
-                <li>• All detections are automatically saved to translation history</li>
+            <div className="bg-red-50 border border-red-200 rounded-lg p-3 mt-4">
+              <h4 className="text-sm font-medium text-red-800 mb-1">Model Status:</h4>
+              <ul className="text-xs text-red-700 space-y-1">
+                <li>• Machine learning model needs to be properly configured</li>
+                <li>• Currently only shows "No sign detected" (waiting for real model)</li>
+                <li>• Need a working Teachable Machine model URL for BIM detection</li>
+                <li>• Once connected, the app will detect real BIM signs from your camera</li>
+                <li>• Target signs: hai, terima kasih, ya, tidak</li>
               </ul>
             </div>
           </div>

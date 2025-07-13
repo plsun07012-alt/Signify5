@@ -54,7 +54,7 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   useEffect(() => {
     if (!isActive || isModelLoading) return;
 
-    const interval = setInterval(detect, 500); // Slower detection for more stability
+    const interval = setInterval(detect, 200); // Faster detection for responsiveness
     
     return () => {
       clearInterval(interval);
