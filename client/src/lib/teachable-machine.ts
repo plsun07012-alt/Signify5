@@ -321,28 +321,30 @@ export class BIMSignDetector {
       
       // Completely recalibrated pattern detection based on actual BIM gestures
       
-      // Pattern 1: High center brightness (hand in center position)
-      if (centerBrightness > 0.45 && topBrightness < 0.4 && leftRightDiff < 0.08) {
+      // Improved gesture detection with clear priority and stronger differentiation
+      
+      // Pattern 1: TERIMA KASIH - Hand near mouth/center (strongest signal)
+      if (centerBrightness > 0.48 && topBrightness < 0.35 && leftRightDiff < 0.06 && totalBrightness > 1.3) {
         detectedGesture = 'terima kasih';
-        confidence = 0.8;
+        confidence = 0.85;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
       }
-      // Pattern 2: HAI - much more relaxed for better detection
-      else if (topBrightness > 0.3 && centerBrightness > 0.25 && topToCenter > 0.7 && totalBrightness > 1.4) {
+      // Pattern 2: YA - Clear side bias (distinctive lateral movement)
+      else if (leftRightDiff > 0.1 && (rightBrightness > 0.42 || leftBrightness > 0.42) && totalBrightness > 1.25) {
+        detectedGesture = 'ya';
+        confidence = 0.8;
+        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
+      }
+      // Pattern 3: HAI - High raised hand (distinctive top brightness)
+      else if (topBrightness > 0.35 && centerBrightness > 0.3 && topToCenter > 0.85 && totalBrightness > 1.45) {
         detectedGesture = 'hai';
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
-      // Pattern 3: Side-biased brightness (lateral movement)
-      else if (leftRightDiff > 0.08 && (rightBrightness > 0.4 || leftBrightness > 0.4)) {
-        detectedGesture = 'ya';
-        confidence = 0.7;
-        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
-      }
-      // Pattern 4: TIDAK - much more sensitive detection
-      else if (topBrightness > 0.25 && topToCenter > 0.6 && leftRightDiff < 0.12) {
+      // Pattern 4: TIDAK - Vertical pointing (distinctive top-center ratio)
+      else if (topBrightness > 0.28 && topToCenter > 0.65 && topToCenter < 1.2 && leftRightDiff < 0.08 && centerBrightness > 0.3) {
         detectedGesture = 'tidak';
-        confidence = 0.7;
+        confidence = 0.75;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
       }
       else {
@@ -360,7 +362,7 @@ export class BIMSignDetector {
         const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
         this.detectionCount.set(detectedGesture, count);
         
-        if (count >= 2) { // Require only 2 frames for faster response
+        if (count >= 3) { // Require 3 frames for internal stability
           console.log('✅ Stable gesture confirmed:', detectedGesture);
           return {
             className: detectedGesture,
