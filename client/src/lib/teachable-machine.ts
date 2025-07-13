@@ -315,8 +315,8 @@ export class BIMSignDetector {
       const brightnessDiff = Math.abs(leftBrightness - rightBrightness);
       const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
       
-      // Only proceed if there's significant hand presence - adaptive threshold
-      const minThreshold = Math.max(0.8, totalBrightness * 0.6); // More forgiving for different backgrounds
+      // Only proceed if there's significant hand presence - much more forgiving
+      const minThreshold = Math.max(0.6, totalBrightness * 0.5); // Very forgiving for different backgrounds
       if (totalBrightness < minThreshold) {
         console.log('Insufficient hand presence for accurate detection');
         return null;
@@ -324,47 +324,58 @@ export class BIMSignDetector {
       
       // Adaptive pattern detection for different backgrounds and lighting
       
-      // Adaptive thresholds based on current lighting conditions - more responsive
+      // Completely rebuilt detection patterns based on observed gesture data
       const avgBrightness = totalBrightness / 4;
-      const adaptiveCenterThreshold = Math.max(0.30, avgBrightness * 1.1);
-      const adaptiveTopThreshold = Math.max(0.20, avgBrightness * 0.8);
-      const adaptiveTotalThreshold = Math.max(0.8, totalBrightness * 0.7);
-      const adaptiveDiffThreshold = Math.max(0.05, avgBrightness * 0.15);
       
-      // Pattern 1: Center-focused gesture (terima kasih) - much more flexible
-      if (centerBrightness > (adaptiveCenterThreshold * 0.8) && brightnessDiff < (adaptiveDiffThreshold + 0.05)) {
+      // Clear gesture patterns based on actual BIM characteristics
+      
+      // Pattern 1: TERIMA KASIH (hand near mouth) - strong center, balanced sides
+      if (centerBrightness > Math.max(0.4, avgBrightness * 1.2) && 
+          brightnessDiff < Math.max(0.15, avgBrightness * 0.4) &&
+          centerBrightness > Math.max(leftBrightness, rightBrightness) &&
+          topBrightness < (centerBrightness + 0.2)) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
       }
-      // Pattern 2: HAI - adaptive raised hand detection  
-      else if (topBrightness > adaptiveTopThreshold && centerBrightness > (adaptiveTopThreshold * 0.8) && topToCenter > 0.6 && totalBrightness > adaptiveTotalThreshold) {
+      
+      // Pattern 2: HAI (raised hand salute) - high top, good total presence
+      else if (topBrightness > Math.max(0.4, avgBrightness * 1.0) && 
+               topBrightness > centerBrightness &&
+               totalBrightness > Math.max(1.5, avgBrightness * 4.0) &&
+               brightnessDiff < Math.max(0.2, avgBrightness * 0.5)) {
         detectedGesture = 'hai';
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
-      // Pattern 3: Side gesture (ya) - adaptive lateral movement - more specific to avoid conflicts
-      else if (brightnessDiff > (adaptiveDiffThreshold + 0.02) && (rightBrightness > (avgBrightness * 0.9) || leftBrightness > (avgBrightness * 0.9)) && centerBrightness < (adaptiveCenterThreshold * 0.9)) {
+      
+      // Pattern 3: YA (shaka sign) - VERY strict to prevent false positives
+      else if (brightnessDiff > Math.max(0.2, avgBrightness * 0.4) && 
+               (leftBrightness > centerBrightness * 1.8 || rightBrightness > centerBrightness * 1.8) &&
+               centerBrightness < Math.max(0.4, avgBrightness * 0.8) &&
+               totalBrightness > Math.max(1.5, avgBrightness * 3.5) &&
+               Math.max(leftBrightness, rightBrightness) > Math.max(0.6, avgBrightness * 1.5)) {
         detectedGesture = 'ya';
         confidence = 0.7;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
-      // Pattern 4: TIDAK - adaptive vertical detection
-      else if (topBrightness > (adaptiveTopThreshold * 0.8) && topToCenter > 0.5 && brightnessDiff < (adaptiveDiffThreshold + 0.05)) {
+      
+      // Pattern 4: TIDAK (pointing up) - vertical dominance
+      else if (topBrightness > Math.max(0.35, avgBrightness * 0.9) && 
+               topBrightness > centerBrightness * 1.3 &&
+               brightnessDiff < Math.max(0.12, avgBrightness * 0.3) &&
+               totalBrightness > Math.max(1.0, avgBrightness * 3.0)) {
         detectedGesture = 'tidak';
         confidence = 0.7;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
       }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 DEBUGGING TERIMA KASIH - Try this gesture now:');
-        console.log(`   • Your center brightness: ${centerBrightness.toFixed(2)} (need > ${(adaptiveCenterThreshold * 0.8).toFixed(2)})`);
-        console.log(`   • Your side difference: ${brightnessDiff.toFixed(2)} (need < ${(adaptiveDiffThreshold + 0.05).toFixed(2)})`);
-        console.log(`   • Pattern priority: TERIMA KASIH > HAI > YA > TIDAK`);
-        console.log('🎯 ADAPTIVE CALIBRATION:');
-        console.log(`   • HAI: Raised hand (need top > ${adaptiveTopThreshold.toFixed(2)}, total > ${adaptiveTotalThreshold.toFixed(2)})`);
-        console.log(`   • YA: Side gesture (need difference > ${(adaptiveDiffThreshold + 0.02).toFixed(2)})`);
-        console.log(`   • TIDAK: Vertical point (need top > ${(adaptiveTopThreshold * 0.8).toFixed(2)})`);
+        console.log('🎯 SPECIFIC GESTURE DEBUGGING:');
+        console.log(`   • TERIMA KASIH: Center (${centerBrightness.toFixed(2)}) > sides (L:${leftBrightness.toFixed(2)}, R:${rightBrightness.toFixed(2)}) + low diff (${brightnessDiff.toFixed(2)})`);
+        console.log(`   • HAI: High top (${topBrightness.toFixed(2)}) > center (${centerBrightness.toFixed(2)}) + total > ${Math.max(1.2, avgBrightness * 3.5).toFixed(2)}`);
+        console.log(`   • YA: Side dominance (diff ${brightnessDiff.toFixed(2)} > ${Math.max(0.1, avgBrightness * 0.25).toFixed(2)}) + low center`);
+        console.log(`   • TIDAK: Top dominant (${topBrightness.toFixed(2)}) + low sides (diff ${brightnessDiff.toFixed(2)} < ${Math.max(0.08, avgBrightness * 0.2).toFixed(2)})`);
         return null;
       }
       
