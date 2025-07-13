@@ -279,52 +279,82 @@ export class BIMSignDetector {
     const rightBrightness = this.calculateRegionBrightness(pixels, 160, 120, 100, 40, 140, 80);
     const topBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 20, 100, 40);
     
-    // Hand movement detection - more sensitive since ML model is working
-    const hasMovement = centerBrightness > 0.35 || leftBrightness > 0.35 || rightBrightness > 0.35 || topBrightness > 0.25;
+    // Hand movement detection - adjusted for better responsiveness
+    const hasMovement = centerBrightness > 0.3 || leftBrightness > 0.3 || rightBrightness > 0.3 || topBrightness > 0.2;
     
     if (hasMovement) {
-      console.log('Hand movement detected, brightness:', { centerBrightness, leftBrightness, rightBrightness, topBrightness });
+      console.log('Hand movement detected, brightness:', { 
+        centerBrightness: centerBrightness.toFixed(2), 
+        leftBrightness: leftBrightness.toFixed(2), 
+        rightBrightness: rightBrightness.toFixed(2), 
+        topBrightness: topBrightness.toFixed(2) 
+      });
       
       // Simple gesture classification based on brightness patterns
       let detectedGesture = 'hai'; // default
       let confidence = 0.6;
       
       // Pattern-based gesture detection based on actual BIM signs
-      if (topBrightness > 0.45 && centerBrightness > 0.4) {
-        detectedGesture = 'hai'; // Salute - palm facing front, hand raised
-        confidence = 0.7;
-      } else if (centerBrightness > 0.5 && topBrightness > 0.35) {
-        detectedGesture = 'terima kasih'; // One hand near mouth area
+      const topToCenter = topBrightness / Math.max(centerBrightness, 0.1);
+      const leftToRight = leftBrightness / Math.max(rightBrightness, 0.1);
+      
+      console.log('Gesture analysis:', {
+        topToCenter: topToCenter.toFixed(2),
+        leftToRight: leftToRight.toFixed(2)
+      });
+      
+      if (topBrightness > 0.45 && topToCenter > 1.1) {
+        detectedGesture = 'hai'; // Salute - hand clearly raised high
         confidence = 0.8;
-      } else if (rightBrightness > 0.5 || leftBrightness > 0.5) {
-        detectedGesture = 'ya'; // Shaka sign - one hand gesture
+        console.log('Pattern match: HAI (salute)');
+      } else if (centerBrightness > 0.4 && topBrightness > 0.2 && topBrightness < 0.45) {
+        detectedGesture = 'terima kasih'; // Hand near mouth/face area
         confidence = 0.7;
-      } else if (centerBrightness > 0.45 && topBrightness > 0.3) {
-        detectedGesture = 'tidak'; // Index finger pointing upwards
+        console.log('Pattern match: TERIMA KASIH (hand near mouth)');
+      } else if ((rightBrightness > 0.45 && leftBrightness < 0.35) || (leftBrightness > 0.45 && rightBrightness < 0.35)) {
+        detectedGesture = 'ya'; // Shaka - one side clearly brighter
+        confidence = 0.7;
+        console.log('Pattern match: YA (shaka sign)');
+      } else if (centerBrightness > 0.35 && topBrightness > 0.3 && Math.abs(topBrightness - centerBrightness) < 0.15) {
+        detectedGesture = 'tidak'; // Finger pointing - center and top similar
         confidence = 0.6;
+        console.log('Pattern match: TIDAK (pointing up)');
+      } else {
+        // No clear gesture detected
+        console.log('No clear gesture pattern detected');
+        return null;
       }
       
-      // Add stability checking
+      // Add stability checking but reset faster for gesture changes
       if (this.lastDetection === detectedGesture) {
         const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
         this.detectionCount.set(detectedGesture, count);
         
-        if (count >= 1) { // Immediate response
+        if (count >= 3) { // Require 3 frames for stability
           console.log('Responsive gesture detected:', detectedGesture);
           return {
             className: detectedGesture,
-            probability: Math.min(confidence + (count * 0.1), 0.9)
+            probability: Math.min(confidence + (count * 0.05), 0.9)
           };
         }
       } else {
+        // New gesture detected - reset immediately
         this.detectionCount.clear();
         this.detectionCount.set(detectedGesture, 1);
         this.lastDetection = detectedGesture;
+        console.log('New gesture pattern detected:', detectedGesture);
       }
     } else {
-      // Reset if no movement
-      this.lastDetection = null;
-      this.detectionCount.clear();
+      // Reset if no movement - decay the detection gradually
+      if (this.lastDetection !== null) {
+        const currentCount = this.detectionCount.get(this.lastDetection) || 0;
+        if (currentCount > 0) {
+          this.detectionCount.set(this.lastDetection, currentCount - 1);
+        } else {
+          this.lastDetection = null;
+          this.detectionCount.clear();
+        }
+      }
     }
     
     return null;
