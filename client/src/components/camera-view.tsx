@@ -45,7 +45,8 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
           <div className="text-center text-white">
             <Camera className="w-16 h-16 mb-3 opacity-50 mx-auto" />
             <p className="text-lg font-medium mb-2">BIM Detection Ready</p>
-            <p className="text-sm opacity-75 mb-4">Show signs: hai, terima kasih, ya, tidak</p>
+            <p className="text-sm opacity-75 mb-4">Show signs clearly: hai, terima kasih, ya, tidak</p>
+            <p className="text-xs opacity-60">Make sure your hands are visible and well-lit</p>
             <Button 
               onClick={handleToggleCamera}
               disabled={isLoading}
@@ -76,12 +77,27 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
         </div>
       )}
 
-      {/* Confidence Indicator */}
+      {/* Enhanced Detection Indicator */}
       {detection && cameraActive && (
-        <div className="absolute top-4 right-4 bg-black bg-opacity-60 rounded-lg px-3 py-2 text-white text-sm">
+        <div className="absolute top-4 right-4 bg-black bg-opacity-70 rounded-lg px-3 py-2 text-white text-sm">
+          <div className="space-y-1">
+            <div className="flex items-center space-x-2">
+              <div className="w-2 h-2 bg-green-400 rounded-full animate-pulse"></div>
+              <span>Detected: <span className="font-medium text-green-300">{detection.gesture}</span></span>
+            </div>
+            <div className="flex items-center space-x-2 text-xs">
+              <span>Confidence: <span className="font-medium">{detection.confidence}%</span></span>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Detection Status */}
+      {cameraActive && !detection && (
+        <div className="absolute top-4 right-4 bg-blue-600 bg-opacity-70 rounded-lg px-3 py-2 text-white text-sm">
           <div className="flex items-center space-x-2">
-            <div className="w-2 h-2 bg-green-400 rounded-full"></div>
-            <span>Confidence: <span className="font-medium">{detection.confidence}%</span></span>
+            <div className="w-2 h-2 bg-blue-300 rounded-full animate-pulse"></div>
+            <span>Looking for BIM signs...</span>
           </div>
         </div>
       )}

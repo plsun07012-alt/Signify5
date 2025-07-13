@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { teachableMachineModel } from '@/lib/teachable-machine';
+import { bimSignDetector } from '@/lib/teachable-machine';
 import type { DetectionResult } from '@/types';
 
 export function useSignDetection(videoElement: HTMLVideoElement | null, isActive: boolean) {
@@ -7,14 +7,14 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   const [isModelLoading, setIsModelLoading] = useState(true);
   const [modelError, setModelError] = useState<string | null>(null);
 
-  // Load the model on mount
+  // Load the enhanced BIM detector on mount
   useEffect(() => {
     const loadModel = async () => {
       try {
-        await teachableMachineModel.loadModel();
+        await bimSignDetector.loadModel();
         setIsModelLoading(false);
       } catch (error) {
-        setModelError(error instanceof Error ? error.message : 'Failed to load model');
+        setModelError(error instanceof Error ? error.message : 'Failed to load BIM detection model');
         setIsModelLoading(false);
       }
     };
@@ -23,18 +23,17 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
   }, []);
 
   const detect = useCallback(async () => {
-    if (!videoElement || !isActive || !teachableMachineModel.isLoaded()) {
+    if (!videoElement || !isActive || !bimSignDetector.isLoaded()) {
       return;
     }
 
     try {
-      const predictions = await teachableMachineModel.predict(videoElement);
-      const topPrediction = predictions[0];
+      const result = await bimSignDetector.detectSign(videoElement);
 
-      if (topPrediction && topPrediction.probability > 0.5) {
+      if (result) {
         setDetection({
-          gesture: topPrediction.className,
-          confidence: Math.round(topPrediction.probability * 100),
+          gesture: result.className,
+          confidence: Math.round(result.probability * 100),
           bounds: {
             x: 25,
             y: 30,
@@ -46,16 +45,24 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
         setDetection(null);
       }
     } catch (error) {
-      console.error('Detection error:', error);
+      console.error('BIM detection error:', error);
+      setDetection(null);
     }
   }, [videoElement, isActive]);
 
-  // Run detection loop
+  // Run detection loop with optimized frequency
   useEffect(() => {
     if (!isActive || isModelLoading) return;
 
-    const interval = setInterval(detect, 200); // Detect every 200ms
-    return () => clearInterval(interval);
+    const interval = setInterval(detect, 300); // Detect every 300ms for better stability
+    
+    return () => {
+      clearInterval(interval);
+      // Reset detector when stopping
+      if (bimSignDetector.isLoaded()) {
+        bimSignDetector.reset();
+      }
+    };
   }, [detect, isActive, isModelLoading]);
 
   return {

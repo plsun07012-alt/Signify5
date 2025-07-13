@@ -1,0 +1,82 @@
+import { useState } from 'react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { ChevronDown, ChevronUp, Hand } from 'lucide-react';
+
+export function BIMInstructionCard() {
+  const [isExpanded, setIsExpanded] = useState(false);
+
+  const bimSigns = [
+    {
+      word: 'hai',
+      description: 'Raise your hand and wave gently side to side',
+      tips: 'Keep hand visible, wave slowly and clearly'
+    },
+    {
+      word: 'ya',
+      description: 'Make a thumbs up gesture with your hand',
+      tips: 'Keep thumb clearly pointed up, hold steady'
+    },
+    {
+      word: 'tidak',
+      description: 'Shake your head side to side or wave hand horizontally',
+      tips: 'Clear side-to-side motion, face the camera'
+    },
+    {
+      word: 'terima kasih',
+      description: 'Bow your head slightly or bring hands together',
+      tips: 'Gentle bow motion, hands visible if used'
+    }
+  ];
+
+  return (
+    <Card className="mx-4 mb-4 bg-blue-50 border-blue-200">
+      <CardHeader className="pb-2">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-sm font-medium text-blue-900 flex items-center">
+            <Hand className="w-4 h-4 mr-2" />
+            BIM Sign Guide
+          </CardTitle>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => setIsExpanded(!isExpanded)}
+            className="h-6 w-6 p-0 text-blue-600 hover:text-blue-800"
+          >
+            {isExpanded ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </Button>
+        </div>
+      </CardHeader>
+      
+      {isExpanded && (
+        <CardContent className="pt-0">
+          <div className="space-y-3">
+            {bimSigns.map((sign, index) => (
+              <div key={index} className="bg-white rounded-lg p-3 border border-blue-100">
+                <div className="flex items-start justify-between mb-1">
+                  <h4 className="font-medium text-gray-900">{sign.word}</h4>
+                  <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded">
+                    BIM
+                  </span>
+                </div>
+                <p className="text-sm text-gray-700 mb-1">{sign.description}</p>
+                <p className="text-xs text-gray-500 italic">{sign.tips}</p>
+              </div>
+            ))}
+            
+            <div className="bg-yellow-50 border border-yellow-200 rounded-lg p-3 mt-4">
+              <h4 className="text-sm font-medium text-yellow-800 mb-1">Tips for Better Detection:</h4>
+              <ul className="text-xs text-yellow-700 space-y-1">
+                <li>• Ensure good lighting on your hands and face</li>
+                <li>• Make clear, deliberate movements</li>
+                <li>• Hold signs for 2-3 seconds</li>
+                <li>• Position yourself centered in the camera</li>
+                <li>• Keep background simple and uncluttered</li>
+              </ul>
+            </div>
+          </div>
+        </CardContent>
+      )}
+    </Card>
+  );
+}

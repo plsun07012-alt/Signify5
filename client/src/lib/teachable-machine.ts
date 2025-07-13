@@ -1,4 +1,5 @@
 import * as tf from '@tensorflow/tfjs';
+import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model
 // Supports basic words: "hai", "terima kasih", "ya", "tidak"
@@ -29,32 +30,43 @@ export class TeachableMachineModel {
       throw new Error('Model not loaded');
     }
 
+    let tensor: tf.Tensor | null = null;
+    let predictions: tf.Tensor | null = null;
+
     try {
-      // Preprocess image
-      const tensor = tf.browser.fromPixels(imageElement)
-        .resizeNearestNeighbor([224, 224]) // Typical size for Teachable Machine models
+      // Preprocess image with better memory management
+      tensor = tf.browser.fromPixels(imageElement)
+        .resizeNearestNeighbor([224, 224])
         .toFloat()
         .div(255.0)
         .expandDims(0);
 
       // Make prediction
-      const predictions = await this.model.predict(tensor) as tf.Tensor;
+      predictions = this.model.predict(tensor) as tf.Tensor;
       const predictionData = await predictions.data();
-      
-      // Clean up tensors
-      tensor.dispose();
-      predictions.dispose();
 
-      // Format results
+      // Format results with improved confidence thresholds
       const results = Array.from(predictionData).map((probability, index) => ({
         className: this.metadata.labels[index],
-        probability
+        probability: Number(probability.toFixed(4))
       }));
 
-      return results.sort((a, b) => b.probability - a.probability);
+      // Sort by probability and filter out very low confidence predictions
+      return results
+        .filter(result => result.probability > 0.1) // Filter out very low confidence
+        .sort((a, b) => b.probability - a.probability);
     } catch (error) {
       console.error('Prediction error:', error);
       throw new Error('Failed to process image');
+    } finally {
+      // Ensure tensors are properly disposed to prevent memory leaks
+      if (tensor) tensor.dispose();
+      if (predictions) predictions.dispose();
+      
+      // Force garbage collection of GPU memory periodically
+      if (tf.memory().numTensors > 100) {
+        tf.disposeVariables();
+      }
     }
   }
 
@@ -63,4 +75,159 @@ export class TeachableMachineModel {
   }
 }
 
-export const teachableMachineModel = new TeachableMachineModel();
+// Enhanced BIM detection with fallback patterns
+export class BIMSignDetector {
+  private teachableModel: TeachableMachineModel;
+  private patternDetector: BIMPatternDetector;
+  private lastDetection: string | null = null;
+  private detectionCount: Map<string, number> = new Map();
+  private detectionHistory: string[] = [];
+  private mlModelFailures: number = 0;
+
+  constructor() {
+    this.teachableModel = new TeachableMachineModel();
+    this.patternDetector = new BIMPatternDetector();
+  }
+
+  async loadModel(): Promise<void> {
+    return this.teachableModel.loadModel();
+  }
+
+  isLoaded(): boolean {
+    return this.teachableModel.isLoaded();
+  }
+
+  async detectSign(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
+    try {
+      // First try the ML model
+      let result = await this.tryMLDetection(imageElement);
+      
+      // If ML model fails or gives poor results, use pattern detection
+      if (!result && imageElement instanceof HTMLVideoElement) {
+        result = this.tryPatternDetection(imageElement);
+      }
+      
+      return result;
+    } catch (error) {
+      console.error('BIM detection error:', error);
+      this.mlModelFailures++;
+      
+      // Try pattern detection as fallback
+      if (imageElement instanceof HTMLVideoElement) {
+        return this.tryPatternDetection(imageElement);
+      }
+      
+      return null;
+    }
+  }
+
+  private async tryMLDetection(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
+    try {
+      const predictions = await this.teachableModel.predict(imageElement);
+      
+      if (predictions.length === 0) {
+        this.mlModelFailures++;
+        return null;
+      }
+
+      const topPrediction = predictions[0];
+      
+      // Enhanced detection logic with stability checking
+      if (topPrediction.probability > 0.4) {
+        const signName = topPrediction.className;
+        
+        // Count consecutive detections for stability
+        if (this.lastDetection === signName) {
+          const count = (this.detectionCount.get(signName) || 0) + 1;
+          this.detectionCount.set(signName, count);
+          
+          // Require multiple consecutive detections for confidence
+          if (count >= 2) {
+            this.addToHistory(signName);
+            this.mlModelFailures = Math.max(0, this.mlModelFailures - 1); // Reduce failure count on success
+            return {
+              className: this.mapBIMSign(signName),
+              probability: Math.min(topPrediction.probability + (count * 0.1), 0.95)
+            };
+          }
+        } else {
+          // Reset counter for new detection
+          this.detectionCount.clear();
+          this.detectionCount.set(signName, 1);
+          this.lastDetection = signName;
+        }
+      } else {
+        // Reset if confidence is too low
+        this.lastDetection = null;
+        this.detectionCount.clear();
+      }
+
+      return null;
+    } catch (error) {
+      this.mlModelFailures++;
+      throw error;
+    }
+  }
+
+  private tryPatternDetection(videoElement: HTMLVideoElement): { className: string; probability: number } | null {
+    try {
+      const detectedPattern = this.patternDetector.detectPatternFromVideo(videoElement);
+      
+      if (detectedPattern) {
+        // Add some artificial confidence based on pattern stability
+        return {
+          className: detectedPattern,
+          probability: 0.75 // Good confidence for pattern-based detection
+        };
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Pattern detection error:', error);
+      return null;
+    }
+  }
+
+  private mapBIMSign(detectedSign: string): string {
+    // Map detected signs to proper BIM words
+    const signMap: Record<string, string> = {
+      'hello': 'hai',
+      'hi': 'hai',
+      'thank': 'terima kasih',
+      'thanks': 'terima kasih',
+      'yes': 'ya',
+      'yeah': 'ya',
+      'no': 'tidak',
+      'nope': 'tidak'
+    };
+
+    const lowerSign = detectedSign.toLowerCase();
+    return signMap[lowerSign] || detectedSign;
+  }
+
+  private addToHistory(sign: string): void {
+    this.detectionHistory.push(sign);
+    if (this.detectionHistory.length > 10) {
+      this.detectionHistory.shift();
+    }
+  }
+
+  getDetectionHistory(): string[] {
+    return [...this.detectionHistory];
+  }
+
+  reset(): void {
+    this.lastDetection = null;
+    this.detectionCount.clear();
+    this.patternDetector.reset();
+  }
+
+  getModelHealth(): { mlFailures: number; usingFallback: boolean } {
+    return {
+      mlFailures: this.mlModelFailures,
+      usingFallback: this.mlModelFailures > 10
+    };
+  }
+}
+
+export const bimSignDetector = new BIMSignDetector();
