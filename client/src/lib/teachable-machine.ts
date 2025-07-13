@@ -1,5 +1,7 @@
 import * as tf from '@tensorflow/tfjs';
 
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model
+// Supports basic words: "hai", "terima kasih", "ya", "tidak"
 const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/Iz41KV5uh/';
 
 export class TeachableMachineModel {

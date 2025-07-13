@@ -1,8 +1,8 @@
-# SignBridge - AI-Powered Sign Language Translation App
+# SignBridge BIM - AI-Powered Malaysian Sign Language Translation App
 
 ## Overview
 
-SignBridge is a full-stack web application that provides real-time translation between sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It's built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
+SignBridge BIM is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "hai", "terima kasih", "ya", and "tidak". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
 
 ## User Preferences
 
@@ -25,7 +25,8 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Hot reload with Vite integration
 
 ### AI/ML Integration
-- **Sign Language Detection**: TensorFlow.js with Teachable Machine model
+- **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
+- **Supported BIM Words**: "hai", "terima kasih", "ya", "tidak"
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)
 
@@ -67,7 +68,7 @@ Preferred communication style: Simple, everyday language.
 
 ### AI/ML Services
 - **TensorFlow.js**: Client-side machine learning inference
-- **Teachable Machine**: Pre-trained sign language detection model
+- **Teachable Machine**: Custom BIM (Bahasa Isyarat Malaysia) sign language detection model
 - **Browser APIs**: Speech Recognition and Speech Synthesis (no external API keys required)
 
 ### Database and Infrastructure

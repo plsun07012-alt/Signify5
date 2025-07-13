@@ -36,7 +36,7 @@ export function TranslationDisplay({ currentText, history }: TranslationDisplayP
         </div>
         <div className="bg-gray-50 rounded-lg p-3 min-h-[3rem] flex items-center">
           <p className="text-lg font-medium text-gray-900">
-            {currentText || "Ready to detect sign language..."}
+            {currentText || "Ready to detect BIM signs (hai, terima kasih, ya, tidak)..."}
           </p>
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { Button } from '@/components/ui/button';
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
 import { Mic, MicOff } from 'lucide-react';
@@ -17,9 +18,11 @@ export function VoiceInput({ onSpeechDetected }: VoiceInputProps) {
   } = useSpeechRecognition();
 
   // Notify parent when speech is detected
-  if (transcript && onSpeechDetected) {
-    onSpeechDetected(transcript);
-  }
+  useEffect(() => {
+    if (transcript && onSpeechDetected) {
+      onSpeechDetected(transcript);
+    }
+  }, [transcript, onSpeechDetected]);
 
   if (!isSupported) {
     return (

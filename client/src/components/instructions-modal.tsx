@@ -3,6 +3,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 
@@ -16,7 +17,10 @@ export function InstructionsModal({ isVisible, onClose }: InstructionsModalProps
     <Dialog open={isVisible} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>How to Use SignBridge</DialogTitle>
+          <DialogTitle>How to Use SignBridge BIM</DialogTitle>
+          <DialogDescription>
+            Learn to use the BIM (Bahasa Isyarat Malaysia) sign language translator
+          </DialogDescription>
         </DialogHeader>
         
         <div className="space-y-4">
@@ -25,9 +29,9 @@ export function InstructionsModal({ isVisible, onClose }: InstructionsModalProps
               <span className="text-white font-medium text-sm">1</span>
             </div>
             <div>
-              <h3 className="font-medium text-gray-900">Sign Language Detection</h3>
+              <h3 className="font-medium text-gray-900">BIM Sign Language Detection</h3>
               <p className="text-sm text-gray-600 mt-1">
-                Point your camera at sign language gestures. The app will detect and translate them to text and speech.
+                Point your camera at BIM (Bahasa Isyarat Malaysia) gestures like "hai", "terima kasih", "ya", and "tidak". The app will detect and translate them to text and speech.
               </p>
             </div>
           </div>

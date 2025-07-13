@@ -66,7 +66,7 @@ export default function Home() {
             <div className="w-8 h-8 bg-blue-600 rounded-lg flex items-center justify-center">
               <Hand className="w-4 h-4 text-white" />
             </div>
-            <h1 className="text-xl font-semibold text-gray-900">SignBridge</h1>
+            <h1 className="text-xl font-semibold text-gray-900">SignBridge BIM</h1>
           </div>
           <Button
             onClick={() => setShowInstructions(true)}

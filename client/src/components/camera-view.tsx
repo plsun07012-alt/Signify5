@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useCamera } from '@/hooks/use-camera';
 import { useSignDetection } from '@/hooks/use-sign-detection';
 import { Button } from '@/components/ui/button';
@@ -13,9 +14,11 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
   const { detection, isModelLoading, modelError } = useSignDetection(videoRef.current, cameraActive);
 
   // Notify parent when gesture is detected
-  if (detection && onGestureDetected) {
-    onGestureDetected(detection.gesture);
-  }
+  useEffect(() => {
+    if (detection && onGestureDetected) {
+      onGestureDetected(detection.gesture);
+    }
+  }, [detection, onGestureDetected]);
 
   const handleToggleCamera = () => {
     if (cameraActive) {
@@ -41,8 +44,8 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
         <div className="w-full h-full bg-gradient-to-br from-gray-800 to-gray-900 flex items-center justify-center">
           <div className="text-center text-white">
             <Camera className="w-16 h-16 mb-3 opacity-50 mx-auto" />
-            <p className="text-lg font-medium mb-2">Camera Ready</p>
-            <p className="text-sm opacity-75 mb-4">Tap to start detection</p>
+            <p className="text-lg font-medium mb-2">BIM Detection Ready</p>
+            <p className="text-sm opacity-75 mb-4">Show signs: hai, terima kasih, ya, tidak</p>
             <Button 
               onClick={handleToggleCamera}
               disabled={isLoading}
