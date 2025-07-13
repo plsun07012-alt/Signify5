@@ -18,14 +18,14 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
   // Process raw detection through stability filter
   useEffect(() => {
     processDetection(detection);
-  }, [detection, processDetection]);
+  }, [detection]); // Remove processDetection from dependencies to prevent infinite loop
 
   // Notify parent when stable gesture is detected
   useEffect(() => {
     if (stableDetection && onGestureDetected) {
       onGestureDetected(stableDetection.gesture);
     }
-  }, [stableDetection, onGestureDetected]);
+  }, [stableDetection]); // Remove onGestureDetected from dependencies to prevent infinite loop
 
   const handleToggleCamera = () => {
     if (cameraActive) {

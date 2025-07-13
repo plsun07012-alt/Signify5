@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Settings, Hand } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
@@ -31,15 +31,15 @@ export default function Home() {
     }
   }, []);
 
-  const handleGestureDetected = (gesture: string) => {
+  const handleGestureDetected = useCallback((gesture: string) => {
     setCurrentTranslation(gesture);
-    saveToDatabase(gesture, 'sign-to-text');
-  };
+    // Don't call saveToDatabase here to avoid infinite loops
+  }, []);
 
-  const handleSpeechDetected = (text: string) => {
+  const handleSpeechDetected = useCallback((text: string) => {
     setSpeechText(text);
-    saveToDatabase(text, 'speech-to-text');
-  };
+    // Don't call saveToDatabase here to avoid infinite loops
+  }, []);
 
   const saveToDatabase = (text: string, type: 'sign-to-text' | 'speech-to-text') => {
     createTranslation.mutate({
