@@ -298,12 +298,18 @@ export class BIMSignDetector {
       const topToCenter = topBrightness / Math.max(centerBrightness, 0.1);
       const leftToRight = leftBrightness / Math.max(rightBrightness, 0.1);
       
-      console.log('Gesture analysis:', {
-        topToCenter: topToCenter.toFixed(2),
-        leftToRight: leftToRight.toFixed(2),
-        leftRightDiff: Math.abs(leftBrightness - rightBrightness).toFixed(2),
-        totalBrightness: (centerBrightness + leftBrightness + rightBrightness + topBrightness).toFixed(2)
-      });
+      const gestureMetrics = {
+        center: parseFloat(centerBrightness.toFixed(2)),
+        left: parseFloat(leftBrightness.toFixed(2)),
+        right: parseFloat(rightBrightness.toFixed(2)),
+        top: parseFloat(topBrightness.toFixed(2)),
+        topToCenter: parseFloat(topToCenter.toFixed(2)),
+        leftToRight: parseFloat(leftToRight.toFixed(2)),
+        leftRightDiff: parseFloat(Math.abs(leftBrightness - rightBrightness).toFixed(2)),
+        totalBrightness: parseFloat((centerBrightness + leftBrightness + rightBrightness + topBrightness).toFixed(2))
+      };
+      
+      console.log('🔍 GESTURE METRICS:', gestureMetrics);
       
       // More accurate gesture detection with stricter requirements
       const brightnessDiff = Math.abs(leftBrightness - rightBrightness);
@@ -319,28 +325,28 @@ export class BIMSignDetector {
       if (topBrightness > 0.5 && topToCenter > 1.3 && centerBrightness > 0.35) {
         detectedGesture = 'hai';
         confidence = 0.8;
-        console.log('Pattern match: HAI (salute - hand raised high)');
+        console.log('✋ DETECTED: HAI (salute - hand raised high)', gestureMetrics);
       }
-      // YA: Shaka - clear side preference with good contrast
+      // YA: Shaka - clear side preference with good contrast  
       else if (brightnessDiff > 0.15 && ((rightBrightness > 0.5 && leftBrightness < 0.4) || (leftBrightness > 0.5 && rightBrightness < 0.4))) {
         detectedGesture = 'ya';
         confidence = 0.7;
-        console.log('Pattern match: YA (shaka - one side clearly dominant)');
+        console.log('🤙 DETECTED: YA (shaka - one side clearly dominant)', gestureMetrics);
       }
       // TERIMA KASIH: Hand near mouth - center bright, top moderate
       else if (centerBrightness > 0.45 && topBrightness > 0.25 && topBrightness < 0.5 && topToCenter < 1.1) {
         detectedGesture = 'terima kasih';
         confidence = 0.7;
-        console.log('Pattern match: TERIMA KASIH (hand near mouth)');
+        console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth)', gestureMetrics);
       }
       // TIDAK: Pointing up - balanced center and top, finger-like
       else if (centerBrightness > 0.4 && topBrightness > 0.4 && Math.abs(topBrightness - centerBrightness) < 0.1 && brightnessDiff < 0.1) {
         detectedGesture = 'tidak';
         confidence = 0.6;
-        console.log('Pattern match: TIDAK (pointing up - balanced center/top)');
+        console.log('☝️ DETECTED: TIDAK (pointing up - balanced center/top)', gestureMetrics);
       }
       else {
-        console.log('No clear gesture pattern detected - ambiguous positioning');
+        console.log('❌ No clear gesture pattern detected', gestureMetrics);
         return null;
       }
       
