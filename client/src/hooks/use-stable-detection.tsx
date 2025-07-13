@@ -24,8 +24,8 @@ export function useStableDetection() {
         console.log('New gesture detected, count reset to 1:', detection.gesture);
       }
 
-      // Temporarily reduce requirement to 1 for demo testing, normally would be 2
-      if (consecutiveCountRef.current >= 1) {
+      // Require 3 consecutive detections for real sign language (more stable)
+      if (consecutiveCountRef.current >= 3) {
         console.log('Stable detection achieved for:', detection.gesture);
         setStableDetection(detection);
         

@@ -63,7 +63,7 @@ export class TeachableMachineModel {
     let predictions: tf.Tensor | null = null;
 
     try {
-      // Simplified preprocessing that actually works
+      // Teachable Machine specific preprocessing
       tensor = tf.browser.fromPixels(imageElement)
         .resizeBilinear([224, 224])
         .toFloat()
@@ -78,7 +78,11 @@ export class TeachableMachineModel {
       }
       
       console.log('Making prediction with model...');
+      console.log('Model summary:', this.model.outputs.map(o => ({ name: o.name, shape: o.shape })));
+      
       const modelOutput = this.model.predict(tensor);
+      console.log('Model output type:', typeof modelOutput);
+      console.log('Model output is array:', Array.isArray(modelOutput));
       
       // Handle both single tensor and array of tensors
       if (Array.isArray(modelOutput)) {
@@ -117,15 +121,15 @@ export class TeachableMachineModel {
 
       // Sort by probability and filter out very low confidence predictions
       const filteredResults = results
-        .filter(result => result.probability > 0.01) // Lower filter for debugging
+        .filter(result => result.probability > 0.3) // Require higher confidence for real detection
         .sort((a, b) => b.probability - a.probability);
       
       console.log('Filtered prediction results:', filteredResults);
       
-      // If we got valid results but they're all very low confidence, still show the top one for debugging
-      if (filteredResults.length === 0 && results.length > 0) {
-        console.log('All predictions below threshold, showing top result anyway');
-        return [results.sort((a, b) => b.probability - a.probability)[0]];
+      // For debugging, also show the top result regardless of confidence
+      if (results.length > 0) {
+        const topResult = results.sort((a, b) => b.probability - a.probability)[0];
+        console.log('Top prediction (regardless of threshold):', topResult);
       }
       
       return filteredResults;
@@ -196,53 +200,30 @@ export class BIMSignDetector {
   }
 
   async detectSign(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
-    // Try real ML model first
-    if (this.teachableModel.isLoaded()) {
-      console.log('Model is loaded, attempting ML detection...');
-      
-      try {
-        const result = await this.tryMLDetection(imageElement);
-        if (result) {
-          console.log('ML detection successful:', result);
-          return result;
-        }
-      } catch (error) {
-        console.error('ML detection error:', error);
-        this.mlModelFailures++;
-      }
+    // Only use real ML model - no demo fallback
+    if (!this.teachableModel.isLoaded()) {
+      console.log('Model not loaded, skipping detection');
+      return null;
     }
     
-    // Use simple detection as fallback to show the app works
-    if (this.mlModelFailures > 3) { // Reduced threshold to get to demo faster
-      console.log('Using demo detection due to ML failures');
-      return this.simpleDetection();
+    console.log('Model is loaded, attempting ML detection...');
+    
+    try {
+      const result = await this.tryMLDetection(imageElement);
+      if (result) {
+        console.log('ML detection successful:', result);
+        return result;
+      }
+    } catch (error) {
+      console.error('ML detection error:', error);
+      this.mlModelFailures++;
     }
     
     return null;
   }
 
   private simpleDetection(): { className: string; probability: number } | null {
-    // Temporary demo detection to show the app works while we debug the model
-    this.demoCounter++;
-    
-    // Return the same sign for several consecutive frames to pass stability check
-    const cycleLength = 100; // 20 seconds at 200ms intervals
-    const signDuration = 25; // 5 seconds per sign
-    const currentCycle = Math.floor(this.demoCounter / cycleLength);
-    const positionInCycle = this.demoCounter % cycleLength;
-    const signIndex = Math.floor(positionInCycle / signDuration);
-    
-    const demoSigns = ['hai', 'terima kasih', 'ya', 'tidak'];
-    
-    if (signIndex < demoSigns.length && positionInCycle < (signDuration * demoSigns.length)) {
-      const currentSign = demoSigns[signIndex];
-      console.log('Demo detection:', currentSign, 'frame:', this.demoCounter);
-      return {
-        className: currentSign,
-        probability: 0.85
-      };
-    }
-    
+    // Disable demo detection - only use real ML model
     return null;
   }
 
