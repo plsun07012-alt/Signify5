@@ -279,8 +279,8 @@ export class BIMSignDetector {
     const rightBrightness = this.calculateRegionBrightness(pixels, 160, 120, 100, 40, 140, 80);
     const topBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 20, 100, 40);
     
-    // Hand movement detection - more sensitive to detect gesture changes
-    const hasMovement = centerBrightness > 0.3 || leftBrightness > 0.3 || rightBrightness > 0.3 || topBrightness > 0.25;
+    // Hand movement detection - much more sensitive to detect any gesture
+    const hasMovement = centerBrightness > 0.15 || leftBrightness > 0.15 || rightBrightness > 0.15 || topBrightness > 0.15;
     
     if (hasMovement) {
       console.log('Hand movement detected, brightness:', { 
@@ -313,8 +313,8 @@ export class BIMSignDetector {
       
       console.log('🔍 GESTURE METRICS:', gestureMetrics);
       
-      // Only proceed if there's significant hand presence
-      if (totalBrightness < 1.2) {
+      // Only proceed if there's minimal hand presence - much more lenient
+      if (totalBrightness < 0.8) {
         console.log('Insufficient hand presence for accurate detection');
         return null;
       }
@@ -323,26 +323,28 @@ export class BIMSignDetector {
       
       // Improved gesture detection with clear priority and stronger differentiation
       
-      // Pattern 1: TERIMA KASIH - Hand near mouth/center (strongest signal)
-      if (centerBrightness > 0.48 && topBrightness < 0.35 && leftRightDiff < 0.06 && totalBrightness > 1.3) {
+      // Much more sensitive patterns for better detection
+      
+      // Pattern 1: TERIMA KASIH - Hand near mouth/center
+      if (centerBrightness > 0.25 && topBrightness < 0.4 && leftRightDiff < 0.1 && totalBrightness > 0.9) {
         detectedGesture = 'terima kasih';
         confidence = 0.85;
         console.log('🙏 DETECTED: TERIMA KASIH (center-focused hand)', gestureMetrics);
       }
-      // Pattern 2: YA - Clear side bias (distinctive lateral movement)
-      else if (leftRightDiff > 0.1 && (rightBrightness > 0.42 || leftBrightness > 0.42) && totalBrightness > 1.25) {
+      // Pattern 2: YA - Side bias 
+      else if (leftRightDiff > 0.05 && (rightBrightness > 0.25 || leftBrightness > 0.25) && totalBrightness > 0.85) {
         detectedGesture = 'ya';
         confidence = 0.8;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
-      // Pattern 3: HAI - High raised hand (distinctive top brightness)
-      else if (topBrightness > 0.35 && centerBrightness > 0.3 && topToCenter > 0.85 && totalBrightness > 1.45) {
+      // Pattern 3: HAI - Raised hand
+      else if (topBrightness > 0.2 && centerBrightness > 0.18 && topToCenter > 0.7 && totalBrightness > 0.9) {
         detectedGesture = 'hai';
         confidence = 0.8;
         console.log('✋ DETECTED: HAI (raised hand)', gestureMetrics);
       }
-      // Pattern 4: TIDAK - Vertical pointing (distinctive top-center ratio)
-      else if (topBrightness > 0.28 && topToCenter > 0.65 && topToCenter < 1.2 && leftRightDiff < 0.08 && centerBrightness > 0.3) {
+      // Pattern 4: TIDAK - Vertical pointing
+      else if (topBrightness > 0.18 && topToCenter > 0.5 && leftRightDiff < 0.12 && centerBrightness > 0.15) {
         detectedGesture = 'tidak';
         confidence = 0.75;
         console.log('☝️ DETECTED: TIDAK (vertical gesture)', gestureMetrics);
