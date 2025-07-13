@@ -38,13 +38,15 @@ export default function Home() {
   const handleGestureDetected = useCallback((gesture: string) => {
     console.log('handleGestureDetected called with:', gesture);
     console.log('Current translation before update:', currentTranslation);
-    setCurrentTranslation(gesture);
     
-    // Automatically speak the detected gesture
+    // Always speak the detected gesture when it's different from current
     if (isTTSSupported && gesture && gesture !== currentTranslation) {
       speak(gesture);
       console.log('Speaking detected gesture:', gesture);
     }
+    
+    // Update current translation
+    setCurrentTranslation(gesture);
     
     // Save to database only when gesture changes
     if (gesture !== currentTranslation) {

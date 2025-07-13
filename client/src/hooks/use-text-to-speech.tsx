@@ -21,26 +21,40 @@ export function useTextToSpeech() {
     // Cancel any ongoing speech
     speechSynthesis.cancel();
 
-    const utterance = new SpeechSynthesisUtterance(text);
-    utterance.lang = 'en-US';
-    utterance.rate = 0.9;
-    utterance.pitch = 1;
+    // Wait a moment to ensure cancellation completed
+    setTimeout(() => {
+      const utterance = new SpeechSynthesisUtterance(text);
+      
+      // Use Indonesian/Malay language for BIM words, fallback to English
+      const malayWords = ['hai', 'terima kasih', 'ya', 'tidak'];
+      if (malayWords.includes(text.toLowerCase())) {
+        utterance.lang = 'id-ID'; // Indonesian language (closest to Malay)
+      } else {
+        utterance.lang = 'en-US';
+      }
+      
+      utterance.rate = 0.8; // Slightly slower for clarity
+      utterance.pitch = 1;
+      utterance.volume = 0.8;
 
-    utterance.onstart = () => {
-      setIsSpeaking(true);
-    };
+      utterance.onstart = () => {
+        setIsSpeaking(true);
+        console.log('Started speaking:', text);
+      };
 
-    utterance.onend = () => {
-      setIsSpeaking(false);
-    };
+      utterance.onend = () => {
+        setIsSpeaking(false);
+        console.log('Finished speaking:', text);
+      };
 
-    utterance.onerror = (event) => {
-      console.error('Speech synthesis error:', event);
-      setError('Failed to speak text');
-      setIsSpeaking(false);
-    };
+      utterance.onerror = (event) => {
+        console.error('Speech synthesis error:', event);
+        setError('Failed to speak text');
+        setIsSpeaking(false);
+      };
 
-    speechSynthesis.speak(utterance);
+      speechSynthesis.speak(utterance);
+    }, 100);
   }, [isSupported]);
 
   const stop = useCallback(() => {
