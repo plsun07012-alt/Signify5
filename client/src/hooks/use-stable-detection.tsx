@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import type { DetectionResult } from '@/types';
 
 export function useStableDetection() {
@@ -8,7 +8,7 @@ export function useStableDetection() {
   const consecutiveCountRef = useRef<number>(0);
   const lastGestureRef = useRef<string>('');
 
-  const processDetection = useCallback((detection: DetectionResult | null) => {
+  const processDetection = (detection: DetectionResult | null) => {
     setLastDetection(detection);
 
     if (detection) {
@@ -42,7 +42,7 @@ export function useStableDetection() {
       
       // Don't immediately clear stable detection - let timeout handle it
     }
-  }, []);
+  };
 
   useEffect(() => {
     return () => {
