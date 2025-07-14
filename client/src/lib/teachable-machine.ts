@@ -334,39 +334,60 @@ export class BIMSignDetector {
         return null;
       }
       
-      // Redesigned BIM patterns focusing on hand movements, not positions
+      // Completely redesigned with exclusive, non-overlapping patterns
       
-      // HAI - High salute position (much more sensitive)
-      if (saluteBrightness > 0.2 && saluteBrightness > mouthBrightness * 1.2 && leftSideBrightness < 0.3 && rightSideBrightness < 0.3) {
+      // HAI - Salute: High position with clear dominance over other areas
+      if (saluteBrightness > 0.35 && 
+          saluteBrightness > mouthBrightness + 0.15 && 
+          saluteBrightness > pointingBrightness + 0.1 && 
+          leftSideBrightness < 0.35 && 
+          rightSideBrightness < 0.35) {
         detectedGesture = 'hai';
         confidence = 0.9;
-        console.log('✋ DETECTED: HAI (salute position)', gestureMetrics);
+        console.log('✋ DETECTED: HAI (clear salute position)', gestureMetrics);
       }
-      // TERIMA KASIH - Hand near mouth (works with back of hand, not fist)
-      else if (mouthBrightness > 0.2 && mouthBrightness > saluteBrightness * 1.1 && sideDifference < 0.2) {
+      // TERIMA KASIH - Hand near mouth: Clear mouth dominance
+      else if (mouthBrightness > 0.35 && 
+               mouthBrightness > saluteBrightness + 0.15 && 
+               mouthBrightness > pointingBrightness + 0.1 && 
+               sideDifference < 0.15) {
         detectedGesture = 'terima kasih';
         confidence = 0.9;
-        console.log('🙏 DETECTED: TERIMA KASIH (back of hand near mouth)', gestureMetrics);
+        console.log('🙏 DETECTED: TERIMA KASIH (clear mouth position)', gestureMetrics);
       }
-      // YA - Shaka gesture (much more sensitive to side movements)
-      else if (sideDifference > 0.05 && (leftSideBrightness > 0.2 || rightSideBrightness > 0.2) && saluteBrightness < 0.4 && mouthBrightness < 0.4) {
+      // YA - Shaka: Strong side imbalance with low top areas
+      else if (sideDifference > 0.1 && 
+               (leftSideBrightness > 0.35 || rightSideBrightness > 0.35) && 
+               saluteBrightness < 0.4 && 
+               mouthBrightness < 0.4 && 
+               pointingBrightness < 0.4) {
         detectedGesture = 'ya';
         confidence = 0.9;
-        console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
+        console.log('🤙 DETECTED: YA (clear side gesture)', gestureMetrics);
       }
-      // TIDAK - Pointing upward (stricter to avoid confusion with TERIMA KASIH)
-      else if (pointingBrightness > 0.25 && pointingBrightness > mouthBrightness * 1.3 && pointingBrightness > saluteBrightness * 0.8 && sideDifference < 0.08) {
+      // TIDAK - Pointing: Clear pointing dominance over mouth
+      else if (pointingBrightness > 0.4 && 
+               pointingBrightness > mouthBrightness + 0.2 && 
+               pointingBrightness > saluteBrightness + 0.05 && 
+               sideDifference < 0.1) {
         detectedGesture = 'tidak';
         confidence = 0.9;
-        console.log('☝️ DETECTED: TIDAK (pointing upward)', gestureMetrics);
+        console.log('☝️ DETECTED: TIDAK (clear pointing)', gestureMetrics);
       }
       else {
         console.log('❌ No BIM gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 BIM GESTURE PATTERNS (Movement-Based):');
-        console.log('   • HAI: High salute (salute > 0.2, dominant over mouth, sides < 0.3)');
-        console.log('   • TERIMA KASIH: Back of hand near mouth (mouth > 0.2, dominant over salute)');
-        console.log('   • YA: Shaka gesture (side difference > 0.05, side > 0.2)');
-        console.log('   • TIDAK: Pointing up (pointing > 0.25, much stronger than mouth)');
+        console.log('🎯 EXCLUSIVE BIM PATTERNS (Non-Overlapping):');
+        console.log('   • HAI: Salute (salute > 0.35, +0.15 over mouth, +0.1 over pointing, sides < 0.35)');
+        console.log('   • TERIMA KASIH: Mouth (mouth > 0.35, +0.15 over salute, +0.1 over pointing)');
+        console.log('   • YA: Shaka (side diff > 0.1, side > 0.35, top areas < 0.4)');
+        console.log('   • TIDAK: Pointing (pointing > 0.4, +0.2 over mouth, +0.05 over salute)');
+        
+        // Debug why each gesture failed
+        console.log('📊 GESTURE FAILURE ANALYSIS:');
+        console.log(`   HAI failed: salute=${gestureMetrics.salute} (need >0.35), mouth+0.15=${(gestureMetrics.mouth + 0.15).toFixed(2)} (salute must be higher), pointing+0.1=${(gestureMetrics.pointing + 0.1).toFixed(2)} (salute must be higher), leftSide=${gestureMetrics.leftSide} (need <0.35), rightSide=${gestureMetrics.rightSide} (need <0.35)`);
+        console.log(`   TERIMA KASIH failed: mouth=${gestureMetrics.mouth} (need >0.35), salute+0.15=${(gestureMetrics.salute + 0.15).toFixed(2)} (mouth must be higher), pointing+0.1=${(gestureMetrics.pointing + 0.1).toFixed(2)} (mouth must be higher)`);
+        console.log(`   YA failed: sideDiff=${gestureMetrics.sideDifference} (need >0.1), leftSide=${gestureMetrics.leftSide} (need >0.35), rightSide=${gestureMetrics.rightSide} (need >0.35), salute=${gestureMetrics.salute} (need <0.4), mouth=${gestureMetrics.mouth} (need <0.4), pointing=${gestureMetrics.pointing} (need <0.4)`);
+        console.log(`   TIDAK failed: pointing=${gestureMetrics.pointing} (need >0.4), mouth+0.2=${(gestureMetrics.mouth + 0.2).toFixed(2)} (pointing must be higher), salute+0.05=${(gestureMetrics.salute + 0.05).toFixed(2)} (pointing must be higher)`);
         return null;
       }
       
