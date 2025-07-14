@@ -338,31 +338,39 @@ export class BIMSignDetector {
       
       console.log('🤚 ANALYZING HAND MOVEMENTS FOR BIM GESTURES...');
       
-      // Simple gesture detection based on any hand presence in key areas
+      // Simple gesture detection - check strongest area first
       
-      // TIDAK - Pointing finger (any hand activity in pointing area)
-      if (pointingBrightness > 0.2) {
-        detectedGesture = 'tidak';
-        confidence = 0.9;
-        console.log('☝️ DETECTED: TIDAK (pointing finger gesture)', gestureMetrics);
-      }
-      // HAI - Salute (any hand activity in salute area)
-      else if (saluteBrightness > 0.2) {
-        detectedGesture = 'hai';
-        confidence = 0.9;
-        console.log('✋ DETECTED: HAI (salute gesture)', gestureMetrics);
-      }
-      // TERIMA KASIH - Hand near mouth (any hand activity in mouth area)
-      else if (mouthBrightness > 0.2) {
-        detectedGesture = 'terima kasih';
-        confidence = 0.9;
-        console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth gesture)', gestureMetrics);
-      }
-      // YA - Shaka (any hand activity in side areas)
-      else if (leftSideBrightness > 0.2 || rightSideBrightness > 0.2) {
-        detectedGesture = 'ya';
-        confidence = 0.9;
-        console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
+      // Find the strongest signal area
+      const maxBrightness = Math.max(saluteBrightness, mouthBrightness, pointingBrightness, leftSideBrightness, rightSideBrightness);
+      
+      console.log(`🔍 Strongest signal: ${maxBrightness.toFixed(2)}`);
+      
+      // Only detect if there's a clear signal above threshold
+      if (maxBrightness > 0.25) {
+        // HAI - Salute (strongest in salute area)
+        if (saluteBrightness === maxBrightness && saluteBrightness > 0.25) {
+          detectedGesture = 'hai';
+          confidence = 0.9;
+          console.log('✋ DETECTED: HAI (salute gesture)', gestureMetrics);
+        }
+        // TERIMA KASIH - Hand near mouth (strongest in mouth area)
+        else if (mouthBrightness === maxBrightness && mouthBrightness > 0.25) {
+          detectedGesture = 'terima kasih';
+          confidence = 0.9;
+          console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth gesture)', gestureMetrics);
+        }
+        // TIDAK - Pointing finger (strongest in pointing area)
+        else if (pointingBrightness === maxBrightness && pointingBrightness > 0.25) {
+          detectedGesture = 'tidak';
+          confidence = 0.9;
+          console.log('☝️ DETECTED: TIDAK (pointing finger gesture)', gestureMetrics);
+        }
+        // YA - Shaka (strongest in side areas)
+        else if ((leftSideBrightness === maxBrightness || rightSideBrightness === maxBrightness) && maxBrightness > 0.25) {
+          detectedGesture = 'ya';
+          confidence = 0.9;
+          console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
+        }
       }
       else {
         console.log('❌ No hand movement detected in any gesture area');
@@ -375,27 +383,24 @@ export class BIMSignDetector {
         return null;
       }
       
-      // Add stability checking
-      if (this.lastDetection === detectedGesture) {
-        const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
-        this.detectionCount.set(detectedGesture, count);
+      // Immediate gesture detection without stability delay
+      if (detectedGesture) {
+        // If this is a new gesture, reset and announce change
+        if (this.lastDetection !== detectedGesture) {
+          if (this.lastDetection) {
+            console.log(`🔄 BIM gesture changed: ${this.lastDetection} → ${detectedGesture}`);
+          }
+          this.detectionCount.clear();
+          this.lastDetection = detectedGesture;
+          console.log('🆕 New BIM gesture detected:', detectedGesture);
+        }
         
-        if (count >= 1) { // Immediate detection for better responsiveness
-          console.log('✅ Stable BIM gesture confirmed:', detectedGesture);
-          return {
-            className: detectedGesture,
-            probability: Math.min(confidence + (count * 0.05), 0.95)
-          };
-        }
-      } else {
-        // New gesture detected - reset immediately and log transition
-        if (this.lastDetection) {
-          console.log(`🔄 BIM gesture changed: ${this.lastDetection} → ${detectedGesture}`);
-        }
-        this.detectionCount.clear();
-        this.detectionCount.set(detectedGesture, 1);
-        this.lastDetection = detectedGesture;
-        console.log('🆕 New BIM gesture pattern detected:', detectedGesture);
+        // Always return the detected gesture immediately
+        console.log('✅ BIM gesture confirmed:', detectedGesture);
+        return {
+          className: detectedGesture,
+          probability: confidence
+        };
       }
     } else {
       // Reset immediately when no movement to prevent stuck detection
