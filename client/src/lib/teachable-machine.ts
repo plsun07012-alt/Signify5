@@ -334,60 +334,44 @@ export class BIMSignDetector {
         return null;
       }
       
-      // Completely redesigned with exclusive, non-overlapping patterns
+      // SIMPLIFIED HAND MOVEMENT DETECTION - Focus on actual gestures, not complex thresholds
       
-      // HAI - Salute: High position with clear dominance over other areas
-      if (saluteBrightness > 0.35 && 
-          saluteBrightness > mouthBrightness + 0.15 && 
-          saluteBrightness > pointingBrightness + 0.1 && 
-          leftSideBrightness < 0.35 && 
-          rightSideBrightness < 0.35) {
-        detectedGesture = 'hai';
-        confidence = 0.9;
-        console.log('✋ DETECTED: HAI (clear salute position)', gestureMetrics);
-      }
-      // TERIMA KASIH - Hand near mouth: Clear mouth dominance
-      else if (mouthBrightness > 0.35 && 
-               mouthBrightness > saluteBrightness + 0.15 && 
-               mouthBrightness > pointingBrightness + 0.1 && 
-               sideDifference < 0.15) {
-        detectedGesture = 'terima kasih';
-        confidence = 0.9;
-        console.log('🙏 DETECTED: TERIMA KASIH (clear mouth position)', gestureMetrics);
-      }
-      // YA - Shaka: Strong side imbalance with low top areas
-      else if (sideDifference > 0.1 && 
-               (leftSideBrightness > 0.35 || rightSideBrightness > 0.35) && 
-               saluteBrightness < 0.4 && 
-               mouthBrightness < 0.4 && 
-               pointingBrightness < 0.4) {
-        detectedGesture = 'ya';
-        confidence = 0.9;
-        console.log('🤙 DETECTED: YA (clear side gesture)', gestureMetrics);
-      }
-      // TIDAK - Pointing: Clear pointing dominance over mouth
-      else if (pointingBrightness > 0.4 && 
-               pointingBrightness > mouthBrightness + 0.2 && 
-               pointingBrightness > saluteBrightness + 0.05 && 
-               sideDifference < 0.1) {
+      console.log('🤚 ANALYZING HAND MOVEMENTS FOR BIM GESTURES...');
+      
+      // Simple gesture detection based on any hand presence in key areas
+      
+      // TIDAK - Pointing finger (any hand activity in pointing area)
+      if (pointingBrightness > 0.2) {
         detectedGesture = 'tidak';
         confidence = 0.9;
-        console.log('☝️ DETECTED: TIDAK (clear pointing)', gestureMetrics);
+        console.log('☝️ DETECTED: TIDAK (pointing finger gesture)', gestureMetrics);
+      }
+      // HAI - Salute (any hand activity in salute area)
+      else if (saluteBrightness > 0.2) {
+        detectedGesture = 'hai';
+        confidence = 0.9;
+        console.log('✋ DETECTED: HAI (salute gesture)', gestureMetrics);
+      }
+      // TERIMA KASIH - Hand near mouth (any hand activity in mouth area)
+      else if (mouthBrightness > 0.2) {
+        detectedGesture = 'terima kasih';
+        confidence = 0.9;
+        console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth gesture)', gestureMetrics);
+      }
+      // YA - Shaka (any hand activity in side areas)
+      else if (leftSideBrightness > 0.2 || rightSideBrightness > 0.2) {
+        detectedGesture = 'ya';
+        confidence = 0.9;
+        console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
       }
       else {
-        console.log('❌ No BIM gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 EXCLUSIVE BIM PATTERNS (Non-Overlapping):');
-        console.log('   • HAI: Salute (salute > 0.35, +0.15 over mouth, +0.1 over pointing, sides < 0.35)');
-        console.log('   • TERIMA KASIH: Mouth (mouth > 0.35, +0.15 over salute, +0.1 over pointing)');
-        console.log('   • YA: Shaka (side diff > 0.1, side > 0.35, top areas < 0.4)');
-        console.log('   • TIDAK: Pointing (pointing > 0.4, +0.2 over mouth, +0.05 over salute)');
-        
-        // Debug why each gesture failed
-        console.log('📊 GESTURE FAILURE ANALYSIS:');
-        console.log(`   HAI failed: salute=${gestureMetrics.salute} (need >0.35), mouth+0.15=${(gestureMetrics.mouth + 0.15).toFixed(2)} (salute must be higher), pointing+0.1=${(gestureMetrics.pointing + 0.1).toFixed(2)} (salute must be higher), leftSide=${gestureMetrics.leftSide} (need <0.35), rightSide=${gestureMetrics.rightSide} (need <0.35)`);
-        console.log(`   TERIMA KASIH failed: mouth=${gestureMetrics.mouth} (need >0.35), salute+0.15=${(gestureMetrics.salute + 0.15).toFixed(2)} (mouth must be higher), pointing+0.1=${(gestureMetrics.pointing + 0.1).toFixed(2)} (mouth must be higher)`);
-        console.log(`   YA failed: sideDiff=${gestureMetrics.sideDifference} (need >0.1), leftSide=${gestureMetrics.leftSide} (need >0.35), rightSide=${gestureMetrics.rightSide} (need >0.35), salute=${gestureMetrics.salute} (need <0.4), mouth=${gestureMetrics.mouth} (need <0.4), pointing=${gestureMetrics.pointing} (need <0.4)`);
-        console.log(`   TIDAK failed: pointing=${gestureMetrics.pointing} (need >0.4), mouth+0.2=${(gestureMetrics.mouth + 0.2).toFixed(2)} (pointing must be higher), salute+0.05=${(gestureMetrics.salute + 0.05).toFixed(2)} (pointing must be higher)`);
+        console.log('❌ No hand movement detected in any gesture area');
+        console.log('🎯 SIMPLIFIED BIM DETECTION (Movement-Based):');
+        console.log('   • TIDAK: Any hand in pointing area (pointing > 0.2)');
+        console.log('   • HAI: Any hand in salute area (salute > 0.2)');
+        console.log('   • TERIMA KASIH: Any hand in mouth area (mouth > 0.2)');
+        console.log('   • YA: Any hand in side areas (leftSide > 0.2 OR rightSide > 0.2)');
+        console.log('Current values:', gestureMetrics);
         return null;
       }
       
