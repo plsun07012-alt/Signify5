@@ -323,39 +323,39 @@ export class BIMSignDetector {
       
       // Improved gesture detection with clear priority and stronger differentiation
       
-      // Realistic patterns based on actual gesture data - equal priority
+      // Hand-focused gesture patterns - equal priority, more sensitive to actual gestures
       
-      // YA - Side gesture (based on actual data: left=0.79, right=0.67, leftRightDiff=0.12)
-      if (leftRightDiff > 0.08 && (rightBrightness > 0.3 || leftBrightness > 0.3) && totalBrightness > 1.0) {
-        detectedGesture = 'ya';
-        confidence = 0.8;
-        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
-      }
-      // HAI - Raised hand (high top brightness with good total brightness)
-      else if (topBrightness > 0.35 && topToCenter > 1.1 && totalBrightness > 1.1) {
-        detectedGesture = 'hai';
-        confidence = 0.8;
-        console.log('✋ DETECTED: HAI (raised hand high)', gestureMetrics);
-      }
-      // TERIMA KASIH - Center-focused hand (relaxed thresholds for better detection)
-      else if (centerBrightness > 0.25 && topBrightness < 0.45 && leftRightDiff < 0.1 && totalBrightness > 0.9) {
-        detectedGesture = 'terima kasih';
-        confidence = 0.8;
-        console.log('🙏 DETECTED: TERIMA KASIH (center hand near mouth)', gestureMetrics);
-      }
-      // TIDAK - Vertical pointing (moderate brightness range)
-      else if (topBrightness > 0.25 && topBrightness < 0.5 && topToCenter > 0.6 && leftRightDiff < 0.1 && centerBrightness > 0.2) {
+      // TIDAK - Vertical pointing (finger pointing up - distinctive top brightness)
+      if (topBrightness > 0.3 && topBrightness > centerBrightness && topToCenter > 0.8 && leftRightDiff < 0.15) {
         detectedGesture = 'tidak';
         confidence = 0.8;
         console.log('☝️ DETECTED: TIDAK (vertical pointing)', gestureMetrics);
       }
+      // YA - Side gesture (clear lateral difference - shaka sign)
+      else if (leftRightDiff > 0.1 && (rightBrightness > 0.25 || leftBrightness > 0.25) && totalBrightness > 0.8) {
+        detectedGesture = 'ya';
+        confidence = 0.8;
+        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
+      }
+      // HAI - Raised hand (high top position - salute gesture)
+      else if (topBrightness > 0.3 && topToCenter > 1.2 && totalBrightness > 0.9) {
+        detectedGesture = 'hai';
+        confidence = 0.8;
+        console.log('✋ DETECTED: HAI (raised hand high)', gestureMetrics);
+      }
+      // TERIMA KASIH - Center-focused hand (hand near mouth/chest area)
+      else if (centerBrightness > 0.2 && centerBrightness > topBrightness && leftRightDiff < 0.12 && totalBrightness > 0.7) {
+        detectedGesture = 'terima kasih';
+        confidence = 0.8;
+        console.log('🙏 DETECTED: TERIMA KASIH (center hand near mouth)', gestureMetrics);
+      }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 REALISTIC CALIBRATION GUIDE:');
-        console.log('   • YA: Side gesture (need left/right difference > 0.08, side > 0.3)');
-        console.log('   • HAI: Raise hand high (need top > 0.35, topToCenter > 1.1)');
-        console.log('   • TERIMA KASIH: Hand near mouth (need center > 0.25, top < 0.45)');
-        console.log('   • TIDAK: Point up (need top 0.25-0.5, topToCenter > 0.6)');
+        console.log('🎯 HAND-FOCUSED CALIBRATION GUIDE:');
+        console.log('   • TIDAK: Point finger up (need top > 0.3, topToCenter > 0.8, balanced sides)');
+        console.log('   • YA: Side gesture (need left/right difference > 0.1, side > 0.25)');
+        console.log('   • HAI: Raise hand high (need top > 0.3, topToCenter > 1.2)');
+        console.log('   • TERIMA KASIH: Hand near mouth (need center > 0.2, center > top)');
         return null;
       }
       
@@ -393,6 +393,7 @@ export class BIMSignDetector {
 
   private calculateRegionBrightness(pixels: Uint8ClampedArray, width: number, height: number, x1: number, y1: number, x2: number, y2: number): number {
     let totalBrightness = 0;
+    let handPixels = 0;
     let pixelCount = 0;
     
     for (let y = y1; y < y2; y++) {
@@ -401,13 +402,27 @@ export class BIMSignDetector {
         const r = pixels[i];
         const g = pixels[i + 1];
         const b = pixels[i + 2];
-        const brightness = (r + g + b) / 3 / 255;
-        totalBrightness += brightness;
+        
+        // Enhanced hand/skin detection focusing on movement
+        const brightness = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+        const isSkinTone = (r > 80 && g > 50 && b > 30) && (r > b * 1.2) && (Math.abs(r - g) < 50);
+        const isHandLike = brightness > 0.25 && (isSkinTone || brightness > 0.4);
+        
+        if (isHandLike) {
+          totalBrightness += brightness;
+          handPixels++;
+        }
         pixelCount++;
       }
     }
     
-    return pixelCount > 0 ? totalBrightness / pixelCount : 0;
+    // Return weighted brightness - prioritize regions with actual hand presence
+    if (handPixels > 0) {
+      const handDensity = handPixels / pixelCount;
+      return (totalBrightness / handPixels) * Math.min(handDensity * 2, 1);
+    }
+    
+    return 0;
   }
 
   private async tryMLDetection(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
