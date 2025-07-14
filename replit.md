@@ -128,3 +128,8 @@ The application is designed to be privacy-first, with all AI processing happenin
 - Reduced false positives from head movement by using higher resolution and focused detection zones
 - Updated detection patterns to match actual BIM hand positions from reference images and videos
 - Added 2-frame stability requirement to prevent false triggers while maintaining responsiveness
+- **July 14, 2025**: Rebuilt detection system to focus on actual hand shapes and finger positions
+- Implemented computer vision analysis for specific hand geometry: open palm (HAI), back of hand (TERIMA KASIH), pointing finger (TIDAK), shaka gesture (YA)
+- Added movement pattern detection for TIDAK gesture (pointing finger moving left-right)
+- Replaced brightness-based detection with hand shape analysis using width, compactness, and finger thinness metrics
+- System now analyzes actual hand configurations rather than screen position or head movement
