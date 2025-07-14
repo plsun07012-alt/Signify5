@@ -198,6 +198,7 @@ export class BIMSignDetector {
   private mlModelFailures: number = 0;
   private useSimpleDetection: boolean = false;
   private demoCounter: number = 0;
+  private previousFingerPositions: number[] = [];
   
   // Simple demo detection system with realistic BIM signs
   private simpleCounter: number = 0;
@@ -261,7 +262,7 @@ export class BIMSignDetector {
       return null;
     }
 
-    // BIM-specific gesture detection based on actual hand positions
+    // Advanced hand shape detection based on actual BIM gesture analysis
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
@@ -273,143 +274,255 @@ export class BIMSignDetector {
     const imageData = ctx.getImageData(0, 0, 320, 240);
     const pixels = imageData.data;
     
-    // Define BIM-specific hand detection regions based on the provided images
-    const width = 320;
-    const height = 240;
+    console.log('🤚 ANALYZING HAND SHAPES FOR BIM GESTURES...');
     
-    // Redesigned regions to focus on specific hand positions from the images
-    const regions = {
-      // For HAI: High salute position (upper area)
-      salute: { x1: Math.floor(width * 0.3), y1: Math.floor(height * 0.05), x2: Math.floor(width * 0.7), y2: Math.floor(height * 0.35) },
-      // For TERIMA KASIH: Mouth/chin area (center-lower)
-      mouth: { x1: Math.floor(width * 0.35), y1: Math.floor(height * 0.45), x2: Math.floor(width * 0.65), y2: Math.floor(height * 0.65) },
-      // For YA: Side hand positions (left and right extended)
-      leftSide: { x1: Math.floor(width * 0.05), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.35), y2: Math.floor(height * 0.7) },
-      rightSide: { x1: Math.floor(width * 0.65), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.95), y2: Math.floor(height * 0.7) },
-      // For TIDAK: Central pointing position (center-upper)
-      pointing: { x1: Math.floor(width * 0.4), y1: Math.floor(height * 0.2), x2: Math.floor(width * 0.6), y2: Math.floor(height * 0.5) }
-    };
+    // Detect specific hand shapes and finger positions
+    const handShapeAnalysis = this.analyzeHandShapes(pixels, 320, 240);
     
-    const saluteBrightness = this.calculateRegionBrightness(pixels, width, height, regions.salute.x1, regions.salute.y1, regions.salute.x2, regions.salute.y2);
-    const mouthBrightness = this.calculateRegionBrightness(pixels, width, height, regions.mouth.x1, regions.mouth.y1, regions.mouth.x2, regions.mouth.y2);
-    const leftSideBrightness = this.calculateRegionBrightness(pixels, width, height, regions.leftSide.x1, regions.leftSide.y1, regions.leftSide.x2, regions.leftSide.y2);
-    const rightSideBrightness = this.calculateRegionBrightness(pixels, width, height, regions.rightSide.x1, regions.rightSide.y1, regions.rightSide.x2, regions.rightSide.y2);
-    const pointingBrightness = this.calculateRegionBrightness(pixels, width, height, regions.pointing.x1, regions.pointing.y1, regions.pointing.x2, regions.pointing.y2);
-    
-    // Hand movement detection with more focused regions
-    const hasMovement = saluteBrightness > 0.15 || mouthBrightness > 0.15 || leftSideBrightness > 0.15 || rightSideBrightness > 0.15 || pointingBrightness > 0.15;
-    
-    if (hasMovement) {
-      console.log('Hand movement detected, brightness:', { 
-        saluteBrightness: saluteBrightness.toFixed(2), 
-        mouthBrightness: mouthBrightness.toFixed(2), 
-        leftSideBrightness: leftSideBrightness.toFixed(2), 
-        rightSideBrightness: rightSideBrightness.toFixed(2),
-        pointingBrightness: pointingBrightness.toFixed(2)
-      });
+    if (handShapeAnalysis.detectedGesture) {
+      console.log('✅ Hand shape detected:', handShapeAnalysis.detectedGesture);
       
-      // BIM-specific gesture classification
-      let detectedGesture = '';
-      let confidence = 0.8;
+      // Track movement patterns for TIDAK (pointing finger moving left-right)
+      if (handShapeAnalysis.detectedGesture === 'tidak') {
+        const movementPattern = this.detectPointingMovement(pixels, 320, 240);
+        if (movementPattern.isMovingLeftRight) {
+          console.log('☝️ TIDAK: Pointing finger with left-right movement confirmed');
+          return {
+            className: 'tidak',
+            probability: 0.95
+          };
+        }
+      }
       
-      // Calculate gesture-specific metrics
-      const sideDifference = Math.abs(leftSideBrightness - rightSideBrightness);
-      const totalBrightness = saluteBrightness + mouthBrightness + leftSideBrightness + rightSideBrightness + pointingBrightness;
-      
-      const gestureMetrics = {
-        salute: parseFloat(saluteBrightness.toFixed(2)),
-        mouth: parseFloat(mouthBrightness.toFixed(2)),
-        leftSide: parseFloat(leftSideBrightness.toFixed(2)),
-        rightSide: parseFloat(rightSideBrightness.toFixed(2)),
-        pointing: parseFloat(pointingBrightness.toFixed(2)),
-        sideDifference: parseFloat(sideDifference.toFixed(2)),
-        totalBrightness: parseFloat(totalBrightness.toFixed(2))
+      // For other gestures, return immediately when hand shape is detected
+      return {
+        className: handShapeAnalysis.detectedGesture,
+        probability: handShapeAnalysis.confidence
       };
-      
-      console.log('🔍 BIM GESTURE METRICS:', gestureMetrics);
-      
-      // Only proceed if there's sufficient hand presence
-      if (totalBrightness < 0.4) {
-        console.log('Insufficient hand presence for accurate detection');
-        return null;
-      }
-      
-      // SIMPLIFIED HAND MOVEMENT DETECTION - Focus on actual gestures, not complex thresholds
-      
-      console.log('🤚 ANALYZING HAND MOVEMENTS FOR BIM GESTURES...');
-      
-      // Simple gesture detection - check strongest area first
-      
-      // Find the strongest signal area
-      const maxBrightness = Math.max(saluteBrightness, mouthBrightness, pointingBrightness, leftSideBrightness, rightSideBrightness);
-      
-      console.log(`🔍 Strongest signal: ${maxBrightness.toFixed(2)}`);
-      
-      // Only detect if there's a clear signal above threshold
-      if (maxBrightness > 0.25) {
-        // HAI - Salute (strongest in salute area)
-        if (saluteBrightness === maxBrightness && saluteBrightness > 0.25) {
-          detectedGesture = 'hai';
-          confidence = 0.9;
-          console.log('✋ DETECTED: HAI (salute gesture)', gestureMetrics);
-        }
-        // TERIMA KASIH - Hand near mouth (strongest in mouth area)
-        else if (mouthBrightness === maxBrightness && mouthBrightness > 0.25) {
-          detectedGesture = 'terima kasih';
-          confidence = 0.9;
-          console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth gesture)', gestureMetrics);
-        }
-        // TIDAK - Pointing finger (strongest in pointing area)
-        else if (pointingBrightness === maxBrightness && pointingBrightness > 0.25) {
-          detectedGesture = 'tidak';
-          confidence = 0.9;
-          console.log('☝️ DETECTED: TIDAK (pointing finger gesture)', gestureMetrics);
-        }
-        // YA - Shaka (strongest in side areas)
-        else if ((leftSideBrightness === maxBrightness || rightSideBrightness === maxBrightness) && maxBrightness > 0.25) {
-          detectedGesture = 'ya';
-          confidence = 0.9;
-          console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
-        }
-      }
-      else {
-        console.log('❌ No hand movement detected in any gesture area');
-        console.log('🎯 SIMPLIFIED BIM DETECTION (Movement-Based):');
-        console.log('   • TIDAK: Any hand in pointing area (pointing > 0.2)');
-        console.log('   • HAI: Any hand in salute area (salute > 0.2)');
-        console.log('   • TERIMA KASIH: Any hand in mouth area (mouth > 0.2)');
-        console.log('   • YA: Any hand in side areas (leftSide > 0.2 OR rightSide > 0.2)');
-        console.log('Current values:', gestureMetrics);
-        return null;
-      }
-      
-      // Immediate gesture detection without stability delay
-      if (detectedGesture) {
-        // If this is a new gesture, reset and announce change
-        if (this.lastDetection !== detectedGesture) {
-          if (this.lastDetection) {
-            console.log(`🔄 BIM gesture changed: ${this.lastDetection} → ${detectedGesture}`);
-          }
-          this.detectionCount.clear();
-          this.lastDetection = detectedGesture;
-          console.log('🆕 New BIM gesture detected:', detectedGesture);
-        }
-        
-        // Always return the detected gesture immediately
-        console.log('✅ BIM gesture confirmed:', detectedGesture);
-        return {
-          className: detectedGesture,
-          probability: confidence
-        };
-      }
-    } else {
-      // Reset immediately when no movement to prevent stuck detection
-      this.lastDetection = null;
-      this.detectionCount.clear();
-      console.log('🚫 No hand movement detected - clearing detection state');
     }
     
+    console.log('❌ No specific hand shape detected');
     return null;
+  }
+
+  private analyzeHandShapes(pixels: Uint8ClampedArray, width: number, height: number): { detectedGesture: string | null; confidence: number } {
+    // Analyze the image for specific hand shapes based on the reference images
+    
+    // HAI - Open palm near forehead (salute position)
+    const haiPattern = this.detectOpenPalmSalute(pixels, width, height);
+    if (haiPattern.detected) {
+      console.log('✋ HAI: Open palm salute detected');
+      return { detectedGesture: 'hai', confidence: 0.9 };
+    }
+    
+    // TERIMA KASIH - Back of hand near mouth
+    const terimaKasihPattern = this.detectBackOfHandNearMouth(pixels, width, height);
+    if (terimaKasihPattern.detected) {
+      console.log('🙏 TERIMA KASIH: Back of hand near mouth detected');
+      return { detectedGesture: 'terima kasih', confidence: 0.9 };
+    }
+    
+    // YA - Shaka gesture (thumb and pinky extended)
+    const yaPattern = this.detectShakaGesture(pixels, width, height);
+    if (yaPattern.detected) {
+      console.log('🤙 YA: Shaka gesture (thumb + pinky) detected');
+      return { detectedGesture: 'ya', confidence: 0.9 };
+    }
+    
+    // TIDAK - Pointing finger (index finger extended)
+    const tidakPattern = this.detectPointingFinger(pixels, width, height);
+    if (tidakPattern.detected) {
+      console.log('☝️ TIDAK: Pointing finger detected');
+      return { detectedGesture: 'tidak', confidence: 0.9 };
+    }
+    
+    return { detectedGesture: null, confidence: 0 };
+  }
+
+  private detectOpenPalmSalute(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
+    // Detect open palm in salute position near forehead
+    // Look for wide, flat hand shape in upper area
+    const upperRegion = this.calculateRegionBrightness(pixels, width, height, 
+      Math.floor(width * 0.25), Math.floor(height * 0.1), 
+      Math.floor(width * 0.75), Math.floor(height * 0.4));
+    
+    const handWidth = this.detectHandWidth(pixels, width, height, 0.1, 0.4);
+    
+    // Open palm should be wide and bright in upper area
+    if (upperRegion > 0.3 && handWidth > 0.4) {
+      console.log('Open palm salute pattern detected');
+      return { detected: true };
+    }
+    
+    return { detected: false };
+  }
+
+  private detectBackOfHandNearMouth(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
+    // Detect back of hand near mouth/chin area
+    const mouthRegion = this.calculateRegionBrightness(pixels, width, height, 
+      Math.floor(width * 0.35), Math.floor(height * 0.5), 
+      Math.floor(width * 0.65), Math.floor(height * 0.7));
+    
+    const handCompactness = this.detectHandCompactness(pixels, width, height, 0.5, 0.7);
+    
+    // Back of hand should be compact and bright near mouth
+    if (mouthRegion > 0.3 && handCompactness > 0.3) {
+      console.log('Back of hand near mouth pattern detected');
+      return { detected: true };
+    }
+    
+    return { detected: false };
+  }
+
+  private detectShakaGesture(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
+    // Detect shaka gesture (thumb and pinky extended)
+    const leftSide = this.calculateRegionBrightness(pixels, width, height, 
+      Math.floor(width * 0.1), Math.floor(height * 0.3), 
+      Math.floor(width * 0.4), Math.floor(height * 0.7));
+    
+    const rightSide = this.calculateRegionBrightness(pixels, width, height, 
+      Math.floor(width * 0.6), Math.floor(height * 0.3), 
+      Math.floor(width * 0.9), Math.floor(height * 0.7));
+    
+    const centerArea = this.calculateRegionBrightness(pixels, width, height, 
+      Math.floor(width * 0.4), Math.floor(height * 0.3), 
+      Math.floor(width * 0.6), Math.floor(height * 0.7));
+    
+    // Shaka should have bright spots on sides (thumb/pinky) and less in center
+    if ((leftSide > 0.25 || rightSide > 0.25) && centerArea < leftSide && centerArea < rightSide) {
+      console.log('Shaka gesture pattern detected');
+      return { detected: true };
+    }
+    
+    return { detected: false };
+  }
+
+  private detectPointingFinger(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
+    // Detect pointing finger (index finger extended upward)
+    const pointingRegion = this.calculateRegionBrightness(pixels, width, height, 
+      Math.floor(width * 0.45), Math.floor(height * 0.2), 
+      Math.floor(width * 0.55), Math.floor(height * 0.5));
+    
+    const fingerThinness = this.detectFingerThinness(pixels, width, height, 0.2, 0.5);
+    
+    // Pointing finger should be thin and bright in center-upper area
+    if (pointingRegion > 0.3 && fingerThinness > 0.4) {
+      console.log('Pointing finger pattern detected');
+      return { detected: true };
+    }
+    
+    return { detected: false };
+  }
+
+  private detectPointingMovement(pixels: Uint8ClampedArray, width: number, height: number): { isMovingLeftRight: boolean } {
+    // Track horizontal movement of pointing finger
+    const currentFingerPosition = this.getFingerPosition(pixels, width, height);
+    
+    if (!this.previousFingerPositions) {
+      this.previousFingerPositions = [];
+    }
+    
+    this.previousFingerPositions.push(currentFingerPosition);
+    
+    // Keep only last 5 positions
+    if (this.previousFingerPositions.length > 5) {
+      this.previousFingerPositions.shift();
+    }
+    
+    // Detect left-right movement pattern
+    if (this.previousFingerPositions.length >= 3) {
+      const horizontalMovement = this.calculateHorizontalMovement(this.previousFingerPositions);
+      if (horizontalMovement > 0.1) {
+        console.log('Left-right pointing movement detected');
+        return { isMovingLeftRight: true };
+      }
+    }
+    
+    return { isMovingLeftRight: false };
+  }
+
+  private detectHandWidth(pixels: Uint8ClampedArray, width: number, height: number, yStart: number, yEnd: number): number {
+    // Measure hand width in the given vertical range
+    let maxWidth = 0;
+    for (let y = Math.floor(height * yStart); y < Math.floor(height * yEnd); y++) {
+      let rowWidth = 0;
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+        if (brightness > 100) rowWidth++;
+      }
+      maxWidth = Math.max(maxWidth, rowWidth);
+    }
+    return maxWidth / width;
+  }
+
+  private detectHandCompactness(pixels: Uint8ClampedArray, width: number, height: number, yStart: number, yEnd: number): number {
+    // Measure how compact/dense the hand appears
+    let brightPixels = 0;
+    let totalPixels = 0;
+    
+    for (let y = Math.floor(height * yStart); y < Math.floor(height * yEnd); y++) {
+      for (let x = Math.floor(width * 0.3); x < Math.floor(width * 0.7); x++) {
+        const i = (y * width + x) * 4;
+        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+        if (brightness > 100) brightPixels++;
+        totalPixels++;
+      }
+    }
+    
+    return totalPixels > 0 ? brightPixels / totalPixels : 0;
+  }
+
+  private detectFingerThinness(pixels: Uint8ClampedArray, width: number, height: number, yStart: number, yEnd: number): number {
+    // Measure how thin/narrow the finger appears
+    let avgWidth = 0;
+    let rowCount = 0;
+    
+    for (let y = Math.floor(height * yStart); y < Math.floor(height * yEnd); y++) {
+      let rowWidth = 0;
+      for (let x = Math.floor(width * 0.4); x < Math.floor(width * 0.6); x++) {
+        const i = (y * width + x) * 4;
+        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+        if (brightness > 100) rowWidth++;
+      }
+      if (rowWidth > 0) {
+        avgWidth += rowWidth;
+        rowCount++;
+      }
+    }
+    
+    const averageWidth = rowCount > 0 ? avgWidth / rowCount : 0;
+    return 1 - (averageWidth / (width * 0.2)); // Thinner = higher score
+  }
+
+  private getFingerPosition(pixels: Uint8ClampedArray, width: number, height: number): number {
+    // Get horizontal position of pointing finger
+    let weightedSum = 0;
+    let totalWeight = 0;
+    
+    for (let y = Math.floor(height * 0.2); y < Math.floor(height * 0.5); y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
+        if (brightness > 100) {
+          weightedSum += x * brightness;
+          totalWeight += brightness;
+        }
+      }
+    }
+    
+    return totalWeight > 0 ? weightedSum / totalWeight / width : 0.5;
+  }
+
+  private calculateHorizontalMovement(positions: number[]): number {
+    if (positions.length < 3) return 0;
+    
+    let totalMovement = 0;
+    for (let i = 1; i < positions.length; i++) {
+      totalMovement += Math.abs(positions[i] - positions[i - 1]);
+    }
+    
+    return totalMovement / (positions.length - 1);
   }
 
   private calculateRegionBrightness(pixels: Uint8ClampedArray, width: number, height: number, x1: number, y1: number, x2: number, y2: number): number {
@@ -567,6 +680,7 @@ export class BIMSignDetector {
     this.lastDetection = null;
     this.detectionCount.clear();
     this.patternDetector.reset();
+    this.previousFingerPositions = [];
   }
 
   getModelHealth(): { mlFailures: number; usingFallback: boolean } {
