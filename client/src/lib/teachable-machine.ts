@@ -334,39 +334,39 @@ export class BIMSignDetector {
         return null;
       }
       
-      // BIM-specific gesture patterns based on the provided images
+      // Redesigned BIM patterns focusing on hand movements, not positions
       
-      // HAI - High salute position (Image 1: hand raised high in saluting position)
-      if (saluteBrightness > 0.25 && saluteBrightness > mouthBrightness && saluteBrightness > pointingBrightness && leftSideBrightness < 0.2 && rightSideBrightness < 0.2) {
+      // HAI - High salute position (much more sensitive)
+      if (saluteBrightness > 0.2 && saluteBrightness > mouthBrightness * 1.2 && leftSideBrightness < 0.3 && rightSideBrightness < 0.3) {
         detectedGesture = 'hai';
         confidence = 0.9;
         console.log('✋ DETECTED: HAI (salute position)', gestureMetrics);
       }
-      // TERIMA KASIH - Hand near mouth (Image 2: hand positioned near mouth/chin)
-      else if (mouthBrightness > 0.3 && mouthBrightness > saluteBrightness && mouthBrightness > pointingBrightness && sideDifference < 0.15) {
+      // TERIMA KASIH - Hand near mouth (works with back of hand, not fist)
+      else if (mouthBrightness > 0.2 && mouthBrightness > saluteBrightness * 1.1 && sideDifference < 0.2) {
         detectedGesture = 'terima kasih';
         confidence = 0.9;
-        console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth)', gestureMetrics);
+        console.log('🙏 DETECTED: TERIMA KASIH (back of hand near mouth)', gestureMetrics);
       }
-      // YA - Shaka/hang loose gesture (Image 4: thumb and pinky extended to side)
-      else if (sideDifference > 0.08 && (leftSideBrightness > 0.25 || rightSideBrightness > 0.25) && saluteBrightness < 0.25 && mouthBrightness < 0.25) {
+      // YA - Shaka gesture (much more sensitive to side movements)
+      else if (sideDifference > 0.05 && (leftSideBrightness > 0.2 || rightSideBrightness > 0.2) && saluteBrightness < 0.4 && mouthBrightness < 0.4) {
         detectedGesture = 'ya';
         confidence = 0.9;
         console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
       }
-      // TIDAK - Pointing upward (Image 3: index finger pointing up)
-      else if (pointingBrightness > 0.2 && pointingBrightness > mouthBrightness && pointingBrightness < saluteBrightness * 1.5 && sideDifference < 0.1) {
+      // TIDAK - Pointing upward (stricter to avoid confusion with TERIMA KASIH)
+      else if (pointingBrightness > 0.25 && pointingBrightness > mouthBrightness * 1.3 && pointingBrightness > saluteBrightness * 0.8 && sideDifference < 0.08) {
         detectedGesture = 'tidak';
         confidence = 0.9;
         console.log('☝️ DETECTED: TIDAK (pointing upward)', gestureMetrics);
       }
       else {
         console.log('❌ No BIM gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 BIM GESTURE PATTERNS:');
-        console.log('   • HAI: High salute (salute > 0.25, dominant over mouth/pointing)');
-        console.log('   • TERIMA KASIH: Hand near mouth (mouth > 0.3, dominant over others)');
-        console.log('   • YA: Shaka gesture (side difference > 0.08, side > 0.25)');
-        console.log('   • TIDAK: Pointing up (pointing > 0.2, balanced sides)');
+        console.log('🎯 BIM GESTURE PATTERNS (Movement-Based):');
+        console.log('   • HAI: High salute (salute > 0.2, dominant over mouth, sides < 0.3)');
+        console.log('   • TERIMA KASIH: Back of hand near mouth (mouth > 0.2, dominant over salute)');
+        console.log('   • YA: Shaka gesture (side difference > 0.05, side > 0.2)');
+        console.log('   • TIDAK: Pointing up (pointing > 0.25, much stronger than mouth)');
         return null;
       }
       
@@ -375,7 +375,7 @@ export class BIMSignDetector {
         const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
         this.detectionCount.set(detectedGesture, count);
         
-        if (count >= 2) { // Require 2 frames for stability
+        if (count >= 1) { // Immediate detection for better responsiveness
           console.log('✅ Stable BIM gesture confirmed:', detectedGesture);
           return {
             className: detectedGesture,
