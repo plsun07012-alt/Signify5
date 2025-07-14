@@ -261,127 +261,142 @@ export class BIMSignDetector {
       return null;
     }
 
-    // Simple brightness and movement detection based on camera feed
+    // BIM-specific gesture detection based on actual hand positions
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    canvas.width = 160;
-    canvas.height = 120;
-    ctx.drawImage(imageElement, 0, 0, 160, 120);
+    canvas.width = 320;
+    canvas.height = 240;
+    ctx.drawImage(imageElement, 0, 0, 320, 240);
 
-    const imageData = ctx.getImageData(0, 0, 160, 120);
+    const imageData = ctx.getImageData(0, 0, 320, 240);
     const pixels = imageData.data;
     
-    // Calculate brightness in key regions
-    const centerBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 40, 100, 80);
-    const leftBrightness = this.calculateRegionBrightness(pixels, 160, 120, 20, 40, 60, 80);
-    const rightBrightness = this.calculateRegionBrightness(pixels, 160, 120, 100, 40, 140, 80);
-    const topBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 20, 100, 40);
+    // Define BIM-specific hand detection regions based on the provided images
+    const width = 320;
+    const height = 240;
     
-    // Hand movement detection - much more sensitive to detect any gesture
-    const hasMovement = centerBrightness > 0.15 || leftBrightness > 0.15 || rightBrightness > 0.15 || topBrightness > 0.15;
+    // Redesigned regions to focus on specific hand positions from the images
+    const regions = {
+      // For HAI: High salute position (upper area)
+      salute: { x1: Math.floor(width * 0.3), y1: Math.floor(height * 0.05), x2: Math.floor(width * 0.7), y2: Math.floor(height * 0.35) },
+      // For TERIMA KASIH: Mouth/chin area (center-lower)
+      mouth: { x1: Math.floor(width * 0.35), y1: Math.floor(height * 0.45), x2: Math.floor(width * 0.65), y2: Math.floor(height * 0.65) },
+      // For YA: Side hand positions (left and right extended)
+      leftSide: { x1: Math.floor(width * 0.05), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.35), y2: Math.floor(height * 0.7) },
+      rightSide: { x1: Math.floor(width * 0.65), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.95), y2: Math.floor(height * 0.7) },
+      // For TIDAK: Central pointing position (center-upper)
+      pointing: { x1: Math.floor(width * 0.4), y1: Math.floor(height * 0.2), x2: Math.floor(width * 0.6), y2: Math.floor(height * 0.5) }
+    };
+    
+    const saluteBrightness = this.calculateRegionBrightness(pixels, width, height, regions.salute.x1, regions.salute.y1, regions.salute.x2, regions.salute.y2);
+    const mouthBrightness = this.calculateRegionBrightness(pixels, width, height, regions.mouth.x1, regions.mouth.y1, regions.mouth.x2, regions.mouth.y2);
+    const leftSideBrightness = this.calculateRegionBrightness(pixels, width, height, regions.leftSide.x1, regions.leftSide.y1, regions.leftSide.x2, regions.leftSide.y2);
+    const rightSideBrightness = this.calculateRegionBrightness(pixels, width, height, regions.rightSide.x1, regions.rightSide.y1, regions.rightSide.x2, regions.rightSide.y2);
+    const pointingBrightness = this.calculateRegionBrightness(pixels, width, height, regions.pointing.x1, regions.pointing.y1, regions.pointing.x2, regions.pointing.y2);
+    
+    // Hand movement detection with more focused regions
+    const hasMovement = saluteBrightness > 0.15 || mouthBrightness > 0.15 || leftSideBrightness > 0.15 || rightSideBrightness > 0.15 || pointingBrightness > 0.15;
     
     if (hasMovement) {
       console.log('Hand movement detected, brightness:', { 
-        centerBrightness: centerBrightness.toFixed(2), 
-        leftBrightness: leftBrightness.toFixed(2), 
-        rightBrightness: rightBrightness.toFixed(2), 
-        topBrightness: topBrightness.toFixed(2) 
+        saluteBrightness: saluteBrightness.toFixed(2), 
+        mouthBrightness: mouthBrightness.toFixed(2), 
+        leftSideBrightness: leftSideBrightness.toFixed(2), 
+        rightSideBrightness: rightSideBrightness.toFixed(2),
+        pointingBrightness: pointingBrightness.toFixed(2)
       });
       
-      // Simple gesture classification based on brightness patterns
-      let detectedGesture = 'hai'; // default
-      let confidence = 0.6;
+      // BIM-specific gesture classification
+      let detectedGesture = '';
+      let confidence = 0.8;
       
-      // Enhanced pattern-based gesture detection for better accuracy
-      const topToCenter = topBrightness / Math.max(centerBrightness, 0.1);
-      const leftToRight = leftBrightness / Math.max(rightBrightness, 0.1);
-      const leftRightDiff = Math.abs(leftBrightness - rightBrightness);
-      const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
+      // Calculate gesture-specific metrics
+      const sideDifference = Math.abs(leftSideBrightness - rightSideBrightness);
+      const totalBrightness = saluteBrightness + mouthBrightness + leftSideBrightness + rightSideBrightness + pointingBrightness;
       
       const gestureMetrics = {
-        center: parseFloat(centerBrightness.toFixed(2)),
-        left: parseFloat(leftBrightness.toFixed(2)),
-        right: parseFloat(rightBrightness.toFixed(2)),
-        top: parseFloat(topBrightness.toFixed(2)),
-        topToCenter: parseFloat(topToCenter.toFixed(2)),
-        leftToRight: parseFloat(leftToRight.toFixed(2)),
-        leftRightDiff: parseFloat(leftRightDiff.toFixed(2)),
+        salute: parseFloat(saluteBrightness.toFixed(2)),
+        mouth: parseFloat(mouthBrightness.toFixed(2)),
+        leftSide: parseFloat(leftSideBrightness.toFixed(2)),
+        rightSide: parseFloat(rightSideBrightness.toFixed(2)),
+        pointing: parseFloat(pointingBrightness.toFixed(2)),
+        sideDifference: parseFloat(sideDifference.toFixed(2)),
         totalBrightness: parseFloat(totalBrightness.toFixed(2))
       };
       
-      console.log('🔍 GESTURE METRICS:', gestureMetrics);
+      console.log('🔍 BIM GESTURE METRICS:', gestureMetrics);
       
-      // Only proceed if there's minimal hand presence - very lenient
-      if (totalBrightness < 0.6) {
+      // Only proceed if there's sufficient hand presence
+      if (totalBrightness < 0.4) {
         console.log('Insufficient hand presence for accurate detection');
         return null;
       }
       
-      // Completely redesigned distinct patterns to prevent confusion
+      // BIM-specific gesture patterns based on the provided images
       
-      // HAI - Very high raised hand (most distinctive, exclusive high top)
-      if (topBrightness > 0.45 && topToCenter > 1.3 && centerBrightness < 0.35 && totalBrightness > 1.0) {
+      // HAI - High salute position (Image 1: hand raised high in saluting position)
+      if (saluteBrightness > 0.25 && saluteBrightness > mouthBrightness && saluteBrightness > pointingBrightness && leftSideBrightness < 0.2 && rightSideBrightness < 0.2) {
         detectedGesture = 'hai';
         confidence = 0.9;
-        console.log('✋ DETECTED: HAI (high raised hand)', gestureMetrics);
+        console.log('✋ DETECTED: HAI (salute position)', gestureMetrics);
       }
-      // TERIMA KASIH - Center focused (hand covering mouth, high center brightness)
-      else if (centerBrightness > 0.4 && topBrightness < 0.4 && leftRightDiff < 0.12 && totalBrightness > 0.9) {
+      // TERIMA KASIH - Hand near mouth (Image 2: hand positioned near mouth/chin)
+      else if (mouthBrightness > 0.3 && mouthBrightness > saluteBrightness && mouthBrightness > pointingBrightness && sideDifference < 0.15) {
         detectedGesture = 'terima kasih';
         confidence = 0.9;
-        console.log('🙏 DETECTED: TERIMA KASIH (hand covering mouth)', gestureMetrics);
+        console.log('🙏 DETECTED: TERIMA KASIH (hand near mouth)', gestureMetrics);
       }
-      // YA - Strong side imbalance (clear shaka/hang loose gesture)
-      else if (leftRightDiff > 0.06 && (rightBrightness > 0.3 || leftBrightness > 0.3) && topBrightness < 0.45 && centerBrightness < 0.4) {
+      // YA - Shaka/hang loose gesture (Image 4: thumb and pinky extended to side)
+      else if (sideDifference > 0.08 && (leftSideBrightness > 0.25 || rightSideBrightness > 0.25) && saluteBrightness < 0.25 && mouthBrightness < 0.25) {
         detectedGesture = 'ya';
         confidence = 0.9;
-        console.log('🤙 DETECTED: YA (side shaka gesture)', gestureMetrics);
+        console.log('🤙 DETECTED: YA (shaka gesture)', gestureMetrics);
       }
-      // TIDAK - Moderate pointing (balanced but with some top brightness)
-      else if (topBrightness > 0.2 && topBrightness < 0.45 && topToCenter > 0.6 && topToCenter < 1.3 && leftRightDiff < 0.08 && centerBrightness > 0.15 && centerBrightness < 0.4) {
+      // TIDAK - Pointing upward (Image 3: index finger pointing up)
+      else if (pointingBrightness > 0.2 && pointingBrightness > mouthBrightness && pointingBrightness < saluteBrightness * 1.5 && sideDifference < 0.1) {
         detectedGesture = 'tidak';
         confidence = 0.9;
-        console.log('☝️ DETECTED: TIDAK (pointing finger)', gestureMetrics);
+        console.log('☝️ DETECTED: TIDAK (pointing upward)', gestureMetrics);
       }
       else {
-        console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 DISTINCT GESTURE PATTERNS:');
-        console.log('   • HAI: Very high hand (top > 0.45, topToCenter > 1.3, center < 0.35)');
-        console.log('   • TERIMA KASIH: Cover mouth (center > 0.4, top < 0.4, balanced sides)');
-        console.log('   • YA: Strong side gesture (leftRightDiff > 0.06, side > 0.3, top < 0.45)');
-        console.log('   • TIDAK: Moderate pointing (top 0.2-0.45, center 0.15-0.4, balanced)');
+        console.log('❌ No BIM gesture pattern matched. Current metrics:', gestureMetrics);
+        console.log('🎯 BIM GESTURE PATTERNS:');
+        console.log('   • HAI: High salute (salute > 0.25, dominant over mouth/pointing)');
+        console.log('   • TERIMA KASIH: Hand near mouth (mouth > 0.3, dominant over others)');
+        console.log('   • YA: Shaka gesture (side difference > 0.08, side > 0.25)');
+        console.log('   • TIDAK: Pointing up (pointing > 0.2, balanced sides)');
         return null;
       }
       
-      // Add stability checking but reset faster for gesture changes
+      // Add stability checking
       if (this.lastDetection === detectedGesture) {
         const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
         this.detectionCount.set(detectedGesture, count);
         
-        if (count >= 1) { // Immediate detection for responsiveness
-          console.log('✅ Stable gesture confirmed:', detectedGesture);
+        if (count >= 2) { // Require 2 frames for stability
+          console.log('✅ Stable BIM gesture confirmed:', detectedGesture);
           return {
             className: detectedGesture,
-            probability: Math.min(confidence + (count * 0.05), 0.9)
+            probability: Math.min(confidence + (count * 0.05), 0.95)
           };
         }
       } else {
         // New gesture detected - reset immediately and log transition
         if (this.lastDetection) {
-          console.log(`🔄 Gesture changed: ${this.lastDetection} → ${detectedGesture}`);
+          console.log(`🔄 BIM gesture changed: ${this.lastDetection} → ${detectedGesture}`);
         }
         this.detectionCount.clear();
         this.detectionCount.set(detectedGesture, 1);
         this.lastDetection = detectedGesture;
-        console.log('🆕 New gesture pattern detected:', detectedGesture);
+        console.log('🆕 New BIM gesture pattern detected:', detectedGesture);
       }
     } else {
       // Reset immediately when no movement to prevent stuck detection
       this.lastDetection = null;
       this.detectionCount.clear();
-      console.log('🚫 No movement detected - clearing detection state');
+      console.log('🚫 No hand movement detected - clearing detection state');
     }
     
     return null;

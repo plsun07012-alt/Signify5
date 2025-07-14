@@ -123,4 +123,8 @@ The application is designed to be privacy-first, with all AI processing happenin
 - Updated gesture patterns to match actual BIM signs: hai (salute), terima kasih (hand near mouth), ya (shaka), tidak (pointing up)
 - Reduced stability requirement to 1 consecutive detection for immediate response
 - User confirmed: No more cycling/looping - only detects actual hand gestures made by user
-- Date: July 13, 2025
+- **July 14, 2025**: Completely redesigned detection system based on user-provided BIM reference images
+- Implemented position-based detection with specific regions for each gesture (salute, mouth, sides, pointing)
+- Reduced false positives from head movement by using higher resolution and focused detection zones
+- Updated detection patterns to match actual BIM hand positions from reference images and videos
+- Added 2-frame stability requirement to prevent false triggers while maintaining responsiveness
