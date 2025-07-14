@@ -323,39 +323,39 @@ export class BIMSignDetector {
       
       // Improved gesture detection with clear priority and stronger differentiation
       
-      // Equal priority patterns - no gesture prioritized over others
+      // Realistic patterns based on actual gesture data - equal priority
       
-      // HAI - Raised hand (distinctive high top brightness)
-      if (topBrightness > 0.4 && topToCenter > 1.3 && totalBrightness > 1.2) {
-        detectedGesture = 'hai';
-        confidence = 0.8;
-        console.log('✋ DETECTED: HAI (raised hand high)', gestureMetrics);
-      }
-      // YA - Side gesture (distinctive lateral imbalance)
-      else if (leftRightDiff > 0.12 && (rightBrightness > 0.4 || leftBrightness > 0.4) && totalBrightness > 1.1) {
+      // YA - Side gesture (based on actual data: left=0.79, right=0.67, leftRightDiff=0.12)
+      if (leftRightDiff > 0.08 && (rightBrightness > 0.3 || leftBrightness > 0.3) && totalBrightness > 1.0) {
         detectedGesture = 'ya';
         confidence = 0.8;
         console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
       }
-      // TERIMA KASIH - Center-focused hand (balanced center brightness)
-      else if (centerBrightness > 0.35 && topBrightness < 0.4 && leftRightDiff < 0.08 && totalBrightness > 1.1 && topToCenter < 1.1) {
+      // HAI - Raised hand (high top brightness with good total brightness)
+      else if (topBrightness > 0.35 && topToCenter > 1.1 && totalBrightness > 1.1) {
+        detectedGesture = 'hai';
+        confidence = 0.8;
+        console.log('✋ DETECTED: HAI (raised hand high)', gestureMetrics);
+      }
+      // TERIMA KASIH - Center-focused hand (relaxed thresholds for better detection)
+      else if (centerBrightness > 0.25 && topBrightness < 0.45 && leftRightDiff < 0.1 && totalBrightness > 0.9) {
         detectedGesture = 'terima kasih';
         confidence = 0.8;
         console.log('🙏 DETECTED: TERIMA KASIH (center hand near mouth)', gestureMetrics);
       }
-      // TIDAK - Vertical pointing (moderate range)
-      else if (topBrightness > 0.3 && topBrightness < 0.45 && topToCenter > 0.7 && topToCenter < 1.2 && leftRightDiff < 0.08 && centerBrightness > 0.25) {
+      // TIDAK - Vertical pointing (moderate brightness range)
+      else if (topBrightness > 0.25 && topBrightness < 0.5 && topToCenter > 0.6 && leftRightDiff < 0.1 && centerBrightness > 0.2) {
         detectedGesture = 'tidak';
         confidence = 0.8;
         console.log('☝️ DETECTED: TIDAK (vertical pointing)', gestureMetrics);
       }
       else {
         console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
-        console.log('🎯 EQUAL PRIORITY CALIBRATION GUIDE:');
-        console.log('   • HAI: Raise hand very high (need top > 0.4, topToCenter > 1.3)');
-        console.log('   • YA: Clear side gesture (need left/right difference > 0.12, side > 0.4)');
-        console.log('   • TERIMA KASIH: Hand near mouth (need center > 0.35, top < 0.4, topToCenter < 1.1)');
-        console.log('   • TIDAK: Point up (need top 0.3-0.45, topToCenter 0.7-1.2, center > 0.25)');
+        console.log('🎯 REALISTIC CALIBRATION GUIDE:');
+        console.log('   • YA: Side gesture (need left/right difference > 0.08, side > 0.3)');
+        console.log('   • HAI: Raise hand high (need top > 0.35, topToCenter > 1.1)');
+        console.log('   • TERIMA KASIH: Hand near mouth (need center > 0.25, top < 0.45)');
+        console.log('   • TIDAK: Point up (need top 0.25-0.5, topToCenter > 0.6)');
         return null;
       }
       
