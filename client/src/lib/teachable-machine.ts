@@ -341,15 +341,38 @@ export class BIMSignDetector {
 
   private detectOpenPalmSalute(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
     // Detect open palm in salute position near forehead
-    // Look for wide, flat hand shape in upper area
-    const upperRegion = this.calculateRegionBrightness(pixels, width, height, 
-      Math.floor(width * 0.25), Math.floor(height * 0.1), 
-      Math.floor(width * 0.75), Math.floor(height * 0.4));
+    // Look for wide, flat hand shape in upper area using edge detection
+    const upperRegion = { x1: Math.floor(width * 0.25), y1: Math.floor(height * 0.1), x2: Math.floor(width * 0.75), y2: Math.floor(height * 0.4) };
     
-    const handWidth = this.detectHandWidth(pixels, width, height, 0.1, 0.4);
+    let handPixels = 0;
+    let totalPixels = 0;
+    let maxRowWidth = 0;
     
-    // Open palm should be wide and bright in upper area
-    if (upperRegion > 0.3 && handWidth > 0.4) {
+    // Analyze hand shape in upper region
+    for (let y = upperRegion.y1; y < upperRegion.y2; y++) {
+      let rowHandPixels = 0;
+      for (let x = upperRegion.x1; x < upperRegion.x2; x++) {
+        const i = (y * width + x) * 4;
+        // Simple skin tone detection (avoiding brightness)
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        
+        // Basic hand/skin detection using color ratios
+        if (r > 80 && g > 50 && b > 30 && r > b && g > b * 0.8) {
+          handPixels++;
+          rowHandPixels++;
+        }
+        totalPixels++;
+      }
+      maxRowWidth = Math.max(maxRowWidth, rowHandPixels);
+    }
+    
+    const handDensity = totalPixels > 0 ? handPixels / totalPixels : 0;
+    const handWidth = maxRowWidth / (upperRegion.x2 - upperRegion.x1);
+    
+    // Open palm should be wide and have good hand density
+    if (handDensity > 0.15 && handWidth > 0.3) {
       console.log('Open palm salute pattern detected');
       return { detected: true };
     }
@@ -358,15 +381,53 @@ export class BIMSignDetector {
   }
 
   private detectBackOfHandNearMouth(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
-    // Detect back of hand near mouth/chin area
-    const mouthRegion = this.calculateRegionBrightness(pixels, width, height, 
-      Math.floor(width * 0.35), Math.floor(height * 0.5), 
-      Math.floor(width * 0.65), Math.floor(height * 0.7));
+    // Detect back of hand near mouth/chin area using shape analysis
+    const mouthRegion = { x1: Math.floor(width * 0.35), y1: Math.floor(height * 0.5), x2: Math.floor(width * 0.65), y2: Math.floor(height * 0.7) };
     
-    const handCompactness = this.detectHandCompactness(pixels, width, height, 0.5, 0.7);
+    let handPixels = 0;
+    let totalPixels = 0;
+    let compactness = 0;
     
-    // Back of hand should be compact and bright near mouth
-    if (mouthRegion > 0.3 && handCompactness > 0.3) {
+    // Analyze hand shape in mouth region
+    for (let y = mouthRegion.y1; y < mouthRegion.y2; y++) {
+      for (let x = mouthRegion.x1; x < mouthRegion.x2; x++) {
+        const i = (y * width + x) * 4;
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        
+        // Hand/skin detection
+        if (r > 80 && g > 50 && b > 30 && r > b && g > b * 0.8) {
+          handPixels++;
+          
+          // Check compactness - hand pixels should be clustered
+          let neighborCount = 0;
+          for (let dy = -1; dy <= 1; dy++) {
+            for (let dx = -1; dx <= 1; dx++) {
+              const nx = x + dx;
+              const ny = y + dy;
+              if (nx >= mouthRegion.x1 && nx < mouthRegion.x2 && ny >= mouthRegion.y1 && ny < mouthRegion.y2) {
+                const ni = (ny * width + nx) * 4;
+                const nr = pixels[ni];
+                const ng = pixels[ni + 1];
+                const nb = pixels[ni + 2];
+                if (nr > 80 && ng > 50 && nb > 30 && nr > nb && ng > nb * 0.8) {
+                  neighborCount++;
+                }
+              }
+            }
+          }
+          compactness += neighborCount;
+        }
+        totalPixels++;
+      }
+    }
+    
+    const handDensity = totalPixels > 0 ? handPixels / totalPixels : 0;
+    const avgCompactness = handPixels > 0 ? compactness / handPixels : 0;
+    
+    // Back of hand should be compact and moderately dense
+    if (handDensity > 0.1 && avgCompactness > 3) {
       console.log('Back of hand near mouth pattern detected');
       return { detected: true };
     }
@@ -375,21 +436,17 @@ export class BIMSignDetector {
   }
 
   private detectShakaGesture(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
-    // Detect shaka gesture (thumb and pinky extended)
-    const leftSide = this.calculateRegionBrightness(pixels, width, height, 
-      Math.floor(width * 0.1), Math.floor(height * 0.3), 
-      Math.floor(width * 0.4), Math.floor(height * 0.7));
+    // Detect shaka gesture (thumb and pinky extended) using finger detection
+    const leftSide = { x1: Math.floor(width * 0.1), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.4), y2: Math.floor(height * 0.7) };
+    const rightSide = { x1: Math.floor(width * 0.6), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.9), y2: Math.floor(height * 0.7) };
+    const centerArea = { x1: Math.floor(width * 0.4), y1: Math.floor(height * 0.3), x2: Math.floor(width * 0.6), y2: Math.floor(height * 0.7) };
     
-    const rightSide = this.calculateRegionBrightness(pixels, width, height, 
-      Math.floor(width * 0.6), Math.floor(height * 0.3), 
-      Math.floor(width * 0.9), Math.floor(height * 0.7));
+    const leftHandPixels = this.countHandPixels(pixels, width, leftSide);
+    const rightHandPixels = this.countHandPixels(pixels, width, rightSide);
+    const centerHandPixels = this.countHandPixels(pixels, width, centerArea);
     
-    const centerArea = this.calculateRegionBrightness(pixels, width, height, 
-      Math.floor(width * 0.4), Math.floor(height * 0.3), 
-      Math.floor(width * 0.6), Math.floor(height * 0.7));
-    
-    // Shaka should have bright spots on sides (thumb/pinky) and less in center
-    if ((leftSide > 0.25 || rightSide > 0.25) && centerArea < leftSide && centerArea < rightSide) {
+    // Shaka should have extended fingers on sides and less in center
+    if ((leftHandPixels > 50 || rightHandPixels > 50) && centerHandPixels < Math.max(leftHandPixels, rightHandPixels) * 0.6) {
       console.log('Shaka gesture pattern detected');
       return { detected: true };
     }
@@ -398,15 +455,40 @@ export class BIMSignDetector {
   }
 
   private detectPointingFinger(pixels: Uint8ClampedArray, width: number, height: number): { detected: boolean } {
-    // Detect pointing finger (index finger extended upward)
-    const pointingRegion = this.calculateRegionBrightness(pixels, width, height, 
-      Math.floor(width * 0.45), Math.floor(height * 0.2), 
-      Math.floor(width * 0.55), Math.floor(height * 0.5));
+    // Detect pointing finger (index finger extended upward) using shape analysis
+    const pointingRegion = { x1: Math.floor(width * 0.45), y1: Math.floor(height * 0.2), x2: Math.floor(width * 0.55), y2: Math.floor(height * 0.5) };
     
-    const fingerThinness = this.detectFingerThinness(pixels, width, height, 0.2, 0.5);
+    let fingerPixels = 0;
+    let maxRowWidth = 0;
+    let rowCount = 0;
     
-    // Pointing finger should be thin and bright in center-upper area
-    if (pointingRegion > 0.3 && fingerThinness > 0.4) {
+    // Analyze finger shape in pointing region
+    for (let y = pointingRegion.y1; y < pointingRegion.y2; y++) {
+      let rowPixels = 0;
+      for (let x = pointingRegion.x1; x < pointingRegion.x2; x++) {
+        const i = (y * width + x) * 4;
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        
+        // Hand/skin detection
+        if (r > 80 && g > 50 && b > 30 && r > b && g > b * 0.8) {
+          fingerPixels++;
+          rowPixels++;
+        }
+      }
+      if (rowPixels > 0) {
+        maxRowWidth = Math.max(maxRowWidth, rowPixels);
+        rowCount++;
+      }
+    }
+    
+    const regionWidth = pointingRegion.x2 - pointingRegion.x1;
+    const fingerThinness = maxRowWidth / regionWidth;
+    const fingerLength = rowCount / (pointingRegion.y2 - pointingRegion.y1);
+    
+    // Pointing finger should be thin and tall
+    if (fingerPixels > 20 && fingerThinness < 0.5 && fingerLength > 0.3) {
       console.log('Pointing finger pattern detected');
       return { detected: true };
     }
@@ -441,77 +523,47 @@ export class BIMSignDetector {
     return { isMovingLeftRight: false };
   }
 
-  private detectHandWidth(pixels: Uint8ClampedArray, width: number, height: number, yStart: number, yEnd: number): number {
-    // Measure hand width in the given vertical range
-    let maxWidth = 0;
-    for (let y = Math.floor(height * yStart); y < Math.floor(height * yEnd); y++) {
-      let rowWidth = 0;
-      for (let x = 0; x < width; x++) {
+  private countHandPixels(pixels: Uint8ClampedArray, width: number, region: { x1: number, y1: number, x2: number, y2: number }): number {
+    let handPixels = 0;
+    
+    for (let y = region.y1; y < region.y2; y++) {
+      for (let x = region.x1; x < region.x2; x++) {
         const i = (y * width + x) * 4;
-        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-        if (brightness > 100) rowWidth++;
-      }
-      maxWidth = Math.max(maxWidth, rowWidth);
-    }
-    return maxWidth / width;
-  }
-
-  private detectHandCompactness(pixels: Uint8ClampedArray, width: number, height: number, yStart: number, yEnd: number): number {
-    // Measure how compact/dense the hand appears
-    let brightPixels = 0;
-    let totalPixels = 0;
-    
-    for (let y = Math.floor(height * yStart); y < Math.floor(height * yEnd); y++) {
-      for (let x = Math.floor(width * 0.3); x < Math.floor(width * 0.7); x++) {
-        const i = (y * width + x) * 4;
-        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-        if (brightness > 100) brightPixels++;
-        totalPixels++;
-      }
-    }
-    
-    return totalPixels > 0 ? brightPixels / totalPixels : 0;
-  }
-
-  private detectFingerThinness(pixels: Uint8ClampedArray, width: number, height: number, yStart: number, yEnd: number): number {
-    // Measure how thin/narrow the finger appears
-    let avgWidth = 0;
-    let rowCount = 0;
-    
-    for (let y = Math.floor(height * yStart); y < Math.floor(height * yEnd); y++) {
-      let rowWidth = 0;
-      for (let x = Math.floor(width * 0.4); x < Math.floor(width * 0.6); x++) {
-        const i = (y * width + x) * 4;
-        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-        if (brightness > 100) rowWidth++;
-      }
-      if (rowWidth > 0) {
-        avgWidth += rowWidth;
-        rowCount++;
-      }
-    }
-    
-    const averageWidth = rowCount > 0 ? avgWidth / rowCount : 0;
-    return 1 - (averageWidth / (width * 0.2)); // Thinner = higher score
-  }
-
-  private getFingerPosition(pixels: Uint8ClampedArray, width: number, height: number): number {
-    // Get horizontal position of pointing finger
-    let weightedSum = 0;
-    let totalWeight = 0;
-    
-    for (let y = Math.floor(height * 0.2); y < Math.floor(height * 0.5); y++) {
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        const brightness = (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-        if (brightness > 100) {
-          weightedSum += x * brightness;
-          totalWeight += brightness;
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        
+        // Hand/skin detection using color analysis
+        if (r > 80 && g > 50 && b > 30 && r > b && g > b * 0.8) {
+          handPixels++;
         }
       }
     }
     
-    return totalWeight > 0 ? weightedSum / totalWeight / width : 0.5;
+    return handPixels;
+  }
+
+  private getFingerPosition(pixels: Uint8ClampedArray, width: number, height: number): number {
+    // Get horizontal position of pointing finger using hand pixels
+    let weightedSum = 0;
+    let totalPixels = 0;
+    
+    for (let y = Math.floor(height * 0.2); y < Math.floor(height * 0.5); y++) {
+      for (let x = 0; x < width; x++) {
+        const i = (y * width + x) * 4;
+        const r = pixels[i];
+        const g = pixels[i + 1];
+        const b = pixels[i + 2];
+        
+        // Hand/skin detection
+        if (r > 80 && g > 50 && b > 30 && r > b && g > b * 0.8) {
+          weightedSum += x;
+          totalPixels++;
+        }
+      }
+    }
+    
+    return totalPixels > 0 ? weightedSum / totalPixels / width : 0.5;
   }
 
   private calculateHorizontalMovement(positions: number[]): number {
