@@ -326,47 +326,39 @@ export class BIMSignDetector {
       console.log(`🔍 TIDAK check: fingers=${handContour.fingerCount}, height/width=${(handContour.height/handContour.width).toFixed(2)}, movement=${movementPattern.direction}`);
     }
     
-    // TIDAK: Multiple detection patterns for pointing finger
-    // Pattern 1: Any horizontal movement with tall shape
-    if (movementPattern.direction === 'horizontal' && handContour.height > handContour.width && movementPattern.speed > 0.03) {
-      console.log('☝️ TIDAK: Horizontal movement with tall shape detected');
+    // TIDAK: More restrictive pointing finger detection
+    // Pattern 1: Horizontal movement with very tall, narrow shape
+    if (movementPattern.direction === 'horizontal' && handContour.height > handContour.width * 1.8 && 
+        handContour.fingerCount === 1 && movementPattern.speed > 0.08) {
+      console.log('☝️ TIDAK: Horizontal movement with tall narrow shape detected');
       return { detectedGesture: 'tidak', confidence: 0.95 };
     }
     
-    // Pattern 2: Single finger detected
-    if (handContour.fingerCount === 1) {
-      console.log('☝️ TIDAK: Single finger detected');
-      return { detectedGesture: 'tidak', confidence: 0.90 };
-    }
-    
-    // Pattern 3: Tall narrow shape (aspect ratio < 0.7)
-    if (handContour.aspectRatio < 0.7 && handContour.height > 80 && handContour.fingerCount <= 3) {
-      console.log('☝️ TIDAK: Tall narrow pointing shape detected');
+    // Pattern 2: Single finger with very specific criteria
+    if (handContour.fingerCount === 1 && handContour.aspectRatio < 0.6 && 
+        handContour.height > 120 && handContour.centerY < height * 0.7) {
+      console.log('☝️ TIDAK: Single finger with strict criteria detected');
       return { detectedGesture: 'tidak', confidence: 0.85 };
     }
     
-    // Pattern 4: Any movement with vertical orientation
-    if (handContour.height > handContour.width * 1.3 && movementPattern.speed > 0.02) {
-      console.log('☝️ TIDAK: Vertical orientation with movement detected');
-      return { detectedGesture: 'tidak', confidence: 0.80 };
-    }
-    
     // YA: Wide spread hand (shaka gesture) - improved detection
-    if ((handContour.fingerCount === 2 && handContour.spreadRatio > 0.5) || 
-        (handContour.width > handContour.height * 1.2 && handContour.spreadRatio > 0.6) ||
-        (handContour.aspectRatio > 1.3 && handContour.openness < 0.6)) {
+    if ((handContour.fingerCount === 2 && handContour.spreadRatio > 0.55 && handContour.aspectRatio > 1.1) || 
+        (handContour.width > handContour.height * 1.3 && handContour.spreadRatio > 0.65) ||
+        (handContour.aspectRatio > 1.4 && handContour.openness < 0.5 && handContour.fingerCount === 2)) {
       console.log('🤙 YA: Wide spread hand (shaka) detected');
       return { detectedGesture: 'ya', confidence: 0.95 };
     }
     
-    // HAI: Open palm in upper area (most relaxed criteria)
-    if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.7) {
+    // HAI: Open palm in upper area (stricter criteria)
+    if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.6 && 
+        handContour.openness > 0.6 && handContour.aspectRatio > 0.7) {
       console.log('✋ HAI: Open palm detected');
       return { detectedGesture: 'hai', confidence: 0.95 };
     }
     
-    // TERIMA KASIH: Compact hand near mouth (very relaxed criteria)
-    if (handContour.fingerCount <= 3 && handContour.centerY > height * 0.35 && handContour.compactness > 0.4) {
+    // TERIMA KASIH: Compact hand near mouth (stricter criteria)
+    if (handContour.fingerCount <= 2 && handContour.centerY > height * 0.4 && 
+        handContour.compactness > 0.6 && handContour.aspectRatio > 0.6) {
       console.log('💋 TERIMA KASIH: Compact hand near mouth detected');
       return { detectedGesture: 'terima kasih', confidence: 0.95 };
     }
