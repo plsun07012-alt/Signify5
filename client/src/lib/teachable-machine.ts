@@ -319,28 +319,36 @@ export class BIMSignDetector {
     console.log(`📍 Hand position: (${Math.round(handContour.centerX)}, ${Math.round(handContour.centerY)})`);
     console.log(`📏 Hand size: ${handContour.width}x${handContour.height}, fingers: ${handContour.fingerCount}`);
     console.log(`🔄 Movement: ${movementPattern.direction}, speed: ${movementPattern.speed.toFixed(2)}`);
+    console.log(`📊 Shape: aspect=${handContour.aspectRatio.toFixed(2)}, spread=${handContour.spreadRatio.toFixed(2)}, openness=${handContour.openness.toFixed(2)}`);
     
-    // TIDAK: Pointing finger moving left-right
-    if (handContour.fingerCount === 1 && handContour.aspectRatio > 2.0 && movementPattern.direction === 'horizontal' && movementPattern.speed > 0.02) {
-      console.log('☝️ TIDAK: Pointing finger with horizontal movement detected');
-      return { detectedGesture: 'tidak', confidence: 0.95 };
+    // TIDAK: Pointing finger (with or without movement - shape-based detection)
+    if (handContour.fingerCount === 1 && handContour.aspectRatio > 1.5) {
+      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.05) {
+        console.log('☝️ TIDAK: Pointing finger with horizontal movement detected');
+        return { detectedGesture: 'tidak', confidence: 0.95 };
+      } else if (handContour.height > handContour.width * 1.3) {
+        console.log('☝️ TIDAK: Pointing finger shape detected (static)');
+        return { detectedGesture: 'tidak', confidence: 0.85 };
+      }
     }
     
-    // YA: Wide spread hand (shaka gesture)
-    if (handContour.fingerCount === 2 && handContour.width > handContour.height && handContour.spreadRatio > 0.6) {
+    // YA: Wide spread hand (shaka gesture) - improved detection
+    if ((handContour.fingerCount === 2 && handContour.spreadRatio > 0.5) || 
+        (handContour.width > handContour.height * 1.2 && handContour.spreadRatio > 0.6) ||
+        (handContour.aspectRatio > 1.3 && handContour.openness < 0.6)) {
       console.log('🤙 YA: Wide spread hand (shaka) detected');
       return { detectedGesture: 'ya', confidence: 0.95 };
     }
     
-    // HAI: Open palm in upper area
-    if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.4 && handContour.openness > 0.7) {
-      console.log('✋ HAI: Open palm in upper area detected');
+    // HAI: Open palm in upper area (most relaxed criteria)
+    if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.7) {
+      console.log('✋ HAI: Open palm detected');
       return { detectedGesture: 'hai', confidence: 0.95 };
     }
     
-    // TERIMA KASIH: Compact hand near mouth moving toward/away from face
-    if (handContour.fingerCount <= 1 && handContour.centerY > height * 0.5 && handContour.compactness > 0.8 && movementPattern.direction === 'depth') {
-      console.log('💋 TERIMA KASIH: Compact hand near mouth with depth movement');
+    // TERIMA KASIH: Compact hand near mouth (very relaxed criteria)
+    if (handContour.fingerCount <= 3 && handContour.centerY > height * 0.35 && handContour.compactness > 0.4) {
+      console.log('💋 TERIMA KASIH: Compact hand near mouth detected');
       return { detectedGesture: 'terima kasih', confidence: 0.95 };
     }
     
@@ -424,11 +432,11 @@ export class BIMSignDetector {
       return [];
     }
     
-    // Find differences between frames
+    // Find differences between frames (more sensitive threshold)
     const diff = new Uint8ClampedArray(width * height);
     for (let i = 0; i < width * height; i++) {
       const diffValue = Math.abs(currentGray[i] - this.lastFrameData[i]);
-      diff[i] = diffValue > 15 ? 255 : 0; // Movement threshold
+      diff[i] = diffValue > 8 ? 255 : 0; // Lower threshold for more sensitive movement detection
     }
     
     this.lastFrameData = currentGray.slice();
@@ -436,7 +444,7 @@ export class BIMSignDetector {
     // Find connected components (moving regions)
     const regions = this.findConnectedComponents(diff, width, height);
     
-    return regions.filter(region => region.area > 100); // Filter small movements
+    return regions.filter(region => region.area > 50); // Lower threshold for smaller movements
   }
 
   // Find connected components in binary image
@@ -539,13 +547,15 @@ export class BIMSignDetector {
     const aspectRatio = region.width / region.height;
     const compactness = region.area / (region.width * region.height);
     
-    // Simple finger counting based on shape characteristics
-    if (aspectRatio > 3 || region.height > region.width * 2) {
-      return 1; // Thin, finger-like shape
-    } else if (aspectRatio < 0.7 && compactness > 0.3) {
-      return 5; // Wide, compact shape (full hand)
-    } else if (region.width > region.height && compactness < 0.5) {
+    // Improved finger counting based on shape characteristics
+    if (aspectRatio > 2.5 || region.height > region.width * 1.8) {
+      return 1; // Thin, finger-like shape (pointing)
+    } else if (aspectRatio > 1.5 && compactness < 0.4) {
       return 2; // Wide, spread shape (shaka)
+    } else if (aspectRatio < 0.8 && compactness > 0.4) {
+      return 5; // Wide, compact shape (full hand)
+    } else if (compactness < 0.3) {
+      return 4; // Moderately open hand
     } else {
       return 3; // Default for other shapes
     }
@@ -599,13 +609,13 @@ export class BIMSignDetector {
     const avgDy = totalDy / (recent.length - 1);
     const speed = Math.sqrt(avgDx * avgDx + avgDy * avgDy) / 100; // Normalize speed
     
-    // Determine predominant direction
+    // Determine predominant direction (lowered thresholds)
     let direction = 'none';
-    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 5) {
+    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 3) {
       direction = 'horizontal';
-    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 5) {
+    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 3) {
       direction = 'vertical';
-    } else if (speed > 0.03) {
+    } else if (speed > 0.02) {
       direction = 'depth'; // Fast movement in/out
     }
     
