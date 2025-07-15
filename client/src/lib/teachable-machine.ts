@@ -321,41 +321,51 @@ export class BIMSignDetector {
     console.log(`🔄 Movement: ${movementPattern.direction}, speed: ${movementPattern.speed.toFixed(2)}`);
     console.log(`📊 Shape: aspect=${handContour.aspectRatio.toFixed(2)}, spread=${handContour.spreadRatio.toFixed(2)}, openness=${handContour.openness.toFixed(2)}`);
     console.log(`🎯 Position: Y=${Math.round(handContour.centerY)} | Forehead<${Math.round(height * 0.5)} | Mouth(${Math.round(height * 0.4)}-${Math.round(height * 0.8)})`);
-    console.log(`🔢 Detection priority: YA→HAI→TERIMA KASIH→TIDAK`);
+    console.log(`🔢 Detection: All gestures equal priority`);
     
-    // YA: Shaka sign - thumb and pinky extended, horizontal orientation (PRIORITIZE FIRST)
-    if (handContour.fingerCount === 2 && handContour.aspectRatio > 1.5 && 
-        handContour.spreadRatio > 0.7 && handContour.width > handContour.height * 1.2) {
-      console.log('🤙 YA: Shaka sign (thumb + pinky) detected');
-      return { detectedGesture: 'ya', confidence: 0.95 };
-    }
+    // Collect all possible detections with confidence scores
+    const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
     // HAI: Open palm salute - flat hand near forehead area
     if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.5 && 
         handContour.openness > 0.6 && handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.4) {
-      console.log('✋ HAI: Open palm salute near forehead detected');
-      return { detectedGesture: 'hai', confidence: 0.95 };
+      detections.push({ gesture: 'hai', confidence: 0.95, reason: 'Open palm salute near forehead' });
+    }
+    
+    // YA: Shaka sign - thumb and pinky extended, horizontal orientation
+    if (handContour.fingerCount === 2 && handContour.aspectRatio > 1.5 && 
+        handContour.spreadRatio > 0.7 && handContour.width > handContour.height * 1.2) {
+      detections.push({ gesture: 'ya', confidence: 0.95, reason: 'Shaka sign (thumb + pinky)' });
     }
     
     // TERIMA KASIH: Back of hand near mouth - compact closed hand
     if (handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8 && 
         handContour.fingerCount <= 3 && handContour.compactness > 0.5 && 
         handContour.openness < 0.6) {
-      console.log('💋 TERIMA KASIH: Back of hand near mouth detected');
-      return { detectedGesture: 'terima kasih', confidence: 0.95 };
+      detections.push({ gesture: 'terima kasih', confidence: 0.95, reason: 'Back of hand near mouth' });
     }
     
-    // TIDAK: Single index finger pointing up (MOST RESTRICTIVE)
+    // TIDAK: Single index finger pointing up
     if (handContour.fingerCount === 1 && handContour.height > handContour.width * 2.2 &&
         handContour.aspectRatio < 0.35 && handContour.openness > 0.8) {
       // Check for left-right movement if available
       if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.06) {
-        console.log('☝️ TIDAK: Single finger pointing up with left-right shake detected');
-        return { detectedGesture: 'tidak', confidence: 0.95 };
+        detections.push({ gesture: 'tidak', confidence: 0.95, reason: 'Single finger pointing up with left-right shake' });
       } else {
-        console.log('☝️ TIDAK: Single finger pointing up (static) detected');
-        return { detectedGesture: 'tidak', confidence: 0.85 };
+        detections.push({ gesture: 'tidak', confidence: 0.85, reason: 'Single finger pointing up (static)' });
       }
+    }
+    
+    // Return the highest confidence detection
+    if (detections.length > 0) {
+      const best = detections.reduce((prev, current) => 
+        current.confidence > prev.confidence ? current : prev
+      );
+      console.log(`✅ Best detection: ${best.gesture} (${best.confidence}) - ${best.reason}`);
+      if (detections.length > 1) {
+        console.log(`🔍 Other matches: ${detections.filter(d => d !== best).map(d => `${d.gesture}(${d.confidence})`).join(', ')}`);
+      }
+      return { detectedGesture: best.gesture, confidence: best.confidence };
     }
     
     console.log('❌ No movement pattern matched');
