@@ -320,46 +320,33 @@ export class BIMSignDetector {
     console.log(`📏 Hand size: ${handContour.width}x${handContour.height}, fingers: ${handContour.fingerCount}`);
     console.log(`🔄 Movement: ${movementPattern.direction}, speed: ${movementPattern.speed.toFixed(2)}`);
     console.log(`📊 Shape: aspect=${handContour.aspectRatio.toFixed(2)}, spread=${handContour.spreadRatio.toFixed(2)}, openness=${handContour.openness.toFixed(2)}`);
+    console.log(`🎯 Y-position check: ${Math.round(handContour.centerY)} vs forehead(${Math.round(height * 0.5)}) vs mouth(${Math.round(height * 0.45)}-${Math.round(height * 0.75)})`);
     
-    // Debug TIDAK detection specifically
-    if (handContour.fingerCount === 1 || handContour.fingerCount === 3) {
-      console.log(`🔍 TIDAK check: fingers=${handContour.fingerCount}, height/width=${(handContour.height/handContour.width).toFixed(2)}, movement=${movementPattern.direction}`);
-    }
-    
-    // TIDAK: More restrictive pointing finger detection
-    // Pattern 1: Horizontal movement with very tall, narrow shape
-    if (movementPattern.direction === 'horizontal' && handContour.height > handContour.width * 1.8 && 
-        handContour.fingerCount === 1 && movementPattern.speed > 0.08) {
-      console.log('☝️ TIDAK: Horizontal movement with tall narrow shape detected');
-      return { detectedGesture: 'tidak', confidence: 0.95 };
-    }
-    
-    // Pattern 2: Single finger with very specific criteria
-    if (handContour.fingerCount === 1 && handContour.aspectRatio < 0.6 && 
-        handContour.height > 120 && handContour.centerY < height * 0.7) {
-      console.log('☝️ TIDAK: Single finger with strict criteria detected');
-      return { detectedGesture: 'tidak', confidence: 0.85 };
-    }
-    
-    // YA: Wide spread hand (shaka gesture) - improved detection
-    if ((handContour.fingerCount === 2 && handContour.spreadRatio > 0.55 && handContour.aspectRatio > 1.1) || 
-        (handContour.width > handContour.height * 1.3 && handContour.spreadRatio > 0.65) ||
-        (handContour.aspectRatio > 1.4 && handContour.openness < 0.5 && handContour.fingerCount === 2)) {
-      console.log('🤙 YA: Wide spread hand (shaka) detected');
-      return { detectedGesture: 'ya', confidence: 0.95 };
-    }
-    
-    // HAI: Open palm in upper area (stricter criteria)
-    if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.6 && 
-        handContour.openness > 0.6 && handContour.aspectRatio > 0.7) {
-      console.log('✋ HAI: Open palm detected');
+    // HAI: Palm facing screen, near forehead, 4-5 fingers visible
+    if (handContour.fingerCount >= 4 && handContour.fingerCount <= 5 && 
+        handContour.centerY < height * 0.5 && handContour.openness > 0.5) {
+      console.log('✋ HAI: Open palm near forehead (4-5 fingers) detected');
       return { detectedGesture: 'hai', confidence: 0.95 };
     }
     
-    // TERIMA KASIH: Compact hand near mouth (stricter criteria)
-    if (handContour.fingerCount <= 2 && handContour.centerY > height * 0.4 && 
-        handContour.compactness > 0.6 && handContour.aspectRatio > 0.6) {
-      console.log('💋 TERIMA KASIH: Compact hand near mouth detected');
+    // TIDAK: Only one finger visible, pointing up, shaking left-right
+    if (handContour.fingerCount === 1 && movementPattern.direction === 'horizontal' && 
+        movementPattern.speed > 0.06 && handContour.height > handContour.width * 1.5) {
+      console.log('☝️ TIDAK: Single finger pointing up with left-right movement detected');
+      return { detectedGesture: 'tidak', confidence: 0.95 };
+    }
+    
+    // YA: Only 2 fingers visible, shaka sign
+    if (handContour.fingerCount === 2 && handContour.spreadRatio > 0.6 && 
+        handContour.aspectRatio > 1.2) {
+      console.log('🤙 YA: Two fingers shaka sign detected');
+      return { detectedGesture: 'ya', confidence: 0.95 };
+    }
+    
+    // TERIMA KASIH: Back of hand visible, near mouth area
+    if (handContour.centerY > height * 0.45 && handContour.centerY < height * 0.75 && 
+        handContour.compactness > 0.5 && handContour.fingerCount <= 2) {
+      console.log('💋 TERIMA KASIH: Back of hand near mouth detected');
       return { detectedGesture: 'terima kasih', confidence: 0.95 };
     }
     
@@ -558,17 +545,17 @@ export class BIMSignDetector {
     const aspectRatio = region.width / region.height;
     const compactness = region.area / (region.width * region.height);
     
-    // Improved finger counting based on shape characteristics
-    if (aspectRatio > 2.0 || region.height > region.width * 1.5) {
-      return 1; // Thin, finger-like shape (pointing)
-    } else if (aspectRatio > 1.3 && compactness < 0.4) {
-      return 2; // Wide, spread shape (shaka)
-    } else if (aspectRatio < 0.9 && compactness > 0.4) {
-      return 5; // Wide, compact shape (full hand)
-    } else if (compactness < 0.3) {
-      return 4; // Moderately open hand
+    // Precise finger counting for BIM gestures
+    if (aspectRatio > 2.5 || region.height > region.width * 2.0) {
+      return 1; // Very thin, single finger pointing
+    } else if (aspectRatio > 1.5 && compactness < 0.3) {
+      return 2; // Wide spread, two fingers (shaka)
+    } else if (aspectRatio < 0.8 && compactness > 0.5) {
+      return 5; // Compact, full hand
+    } else if (aspectRatio < 1.2 && compactness > 0.3) {
+      return 4; // Moderately open hand (HAI)
     } else {
-      return 3; // Default for other shapes
+      return 3; // Default fallback
     }
   }
   
@@ -620,14 +607,14 @@ export class BIMSignDetector {
     const avgDy = totalDy / (recent.length - 1);
     const speed = Math.sqrt(avgDx * avgDx + avgDy * avgDy) / 100; // Normalize speed
     
-    // Determine predominant direction (lowered thresholds)
+    // More sensitive movement detection for TIDAK left-right shaking
     let direction = 'none';
-    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 3) {
+    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 2) {
       direction = 'horizontal';
-    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 3) {
+    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 2) {
       direction = 'vertical';
-    } else if (speed > 0.02) {
-      direction = 'depth'; // Fast movement in/out
+    } else if (speed > 0.015) {
+      direction = 'depth';
     }
     
     return { direction, speed };
