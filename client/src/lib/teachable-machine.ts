@@ -305,155 +305,206 @@ export class BIMSignDetector {
     return null;
   }
 
+  // Movement tracking for gestures
+  private handPositionHistory: { x: number; y: number; timestamp: number }[] = [];
+  private handShapeHistory: { width: number; height: number; compactness: number; timestamp: number }[] = [];
+
   private analyzeHandShapes(pixels: Uint8ClampedArray, width: number, height: number): { detectedGesture: string | null; confidence: number } {
-    // Apply edge detection to find hand contours and finger shapes
-    const edges = this.detectEdges(pixels, width, height);
+    console.log('🔍 Starting movement-based gesture analysis...');
     
-    // Count extended fingers using edge detection and contour analysis
-    const fingerCount = this.countExtendedFingers(edges, width, height);
-    const handPosition = this.getHandCenterPosition(pixels, width, height);
+    // Get hand contour and movement patterns
+    const handContour = this.getHandContour(pixels, width, height);
+    const movementPattern = this.analyzeMovementPattern(handContour);
     
-    console.log(`Fingers detected: ${fingerCount.total}, position: ${handPosition.region}, spread: ${fingerCount.spread}`);
+    console.log(`📍 Hand position: (${Math.round(handContour.centerX)}, ${Math.round(handContour.centerY)})`);
+    console.log(`📏 Hand size: ${handContour.width}x${handContour.height}, fingers: ${handContour.fingerCount}`);
+    console.log(`🔄 Movement: ${movementPattern.direction}, speed: ${movementPattern.speed.toFixed(2)}`);
     
-    // TIDAK: Index finger pointing up (1 finger extended) + left-right movement
-    if (fingerCount.total === 1 && fingerCount.pointing && handPosition.region === 'center') {
-      const movement = this.detectPointingMovement(pixels, width, height);
-      if (movement.isMovingLeftRight) {
-        console.log('☝️ TIDAK: Single pointing finger with left-right movement');
-        return { detectedGesture: 'tidak', confidence: 0.95 };
-      }
+    // TIDAK: Pointing finger moving left-right
+    if (handContour.fingerCount === 1 && handContour.aspectRatio > 2.0 && movementPattern.direction === 'horizontal' && movementPattern.speed > 0.02) {
+      console.log('☝️ TIDAK: Pointing finger with horizontal movement detected');
+      return { detectedGesture: 'tidak', confidence: 0.95 };
     }
     
-    // YA: Shaka gesture (2 fingers: thumb + pinky extended, spread apart)
-    if (fingerCount.total === 2 && fingerCount.spread && handPosition.region === 'center') {
-      console.log('🤙 YA: Two spread fingers (thumb + pinky) detected');
+    // YA: Wide spread hand (shaka gesture)
+    if (handContour.fingerCount === 2 && handContour.width > handContour.height && handContour.spreadRatio > 0.6) {
+      console.log('🤙 YA: Wide spread hand (shaka) detected');
       return { detectedGesture: 'ya', confidence: 0.95 };
     }
     
-    // HAI: Open palm (4-5 fingers) in upper area
-    if (fingerCount.total >= 4 && handPosition.region === 'upper') {
-      console.log('✋ HAI: Open palm in upper region detected');
+    // HAI: Open palm in upper area
+    if (handContour.fingerCount >= 4 && handContour.centerY < height * 0.4 && handContour.openness > 0.7) {
+      console.log('✋ HAI: Open palm in upper area detected');
       return { detectedGesture: 'hai', confidence: 0.95 };
     }
     
-    // TERIMA KASIH: Closed hand near mouth (0-1 fingers visible from back)
-    if (fingerCount.total <= 1 && handPosition.region === 'mouth' && this.detectBackOfHand(pixels, width, height)) {
-      console.log('💋 TERIMA KASIH: Back of hand near mouth detected');
+    // TERIMA KASIH: Compact hand near mouth moving toward/away from face
+    if (handContour.fingerCount <= 1 && handContour.centerY > height * 0.5 && handContour.compactness > 0.8 && movementPattern.direction === 'depth') {
+      console.log('💋 TERIMA KASIH: Compact hand near mouth with depth movement');
       return { detectedGesture: 'terima kasih', confidence: 0.95 };
     }
     
+    console.log('❌ No movement pattern matched');
     return { detectedGesture: null, confidence: 0 };
   }
 
-  // Edge detection using Sobel operator
-  private detectEdges(pixels: Uint8ClampedArray, width: number, height: number): Uint8ClampedArray {
-    const edges = new Uint8ClampedArray(width * height);
+  // Get hand contour using movement detection (no color dependence)
+  private getHandContour(pixels: Uint8ClampedArray, width: number, height: number): {
+    centerX: number;
+    centerY: number;
+    width: number;
+    height: number;
+    fingerCount: number;
+    aspectRatio: number;
+    spreadRatio: number;
+    openness: number;
+    compactness: number;
+  } {
+    // Use frame difference to detect moving areas (hand)
+    const movingRegions = this.detectMovingRegions(pixels, width, height);
     
-    for (let y = 1; y < height - 1; y++) {
-      for (let x = 1; x < width - 1; x++) {
-        // Convert to grayscale first
-        const getGray = (x: number, y: number) => {
-          const i = (y * width + x) * 4;
-          return (pixels[i] + pixels[i + 1] + pixels[i + 2]) / 3;
-        };
-        
-        // Sobel X and Y gradients
-        const gx = getGray(x + 1, y - 1) + 2 * getGray(x + 1, y) + getGray(x + 1, y + 1) -
-                   getGray(x - 1, y - 1) - 2 * getGray(x - 1, y) - getGray(x - 1, y + 1);
-        
-        const gy = getGray(x - 1, y + 1) + 2 * getGray(x, y + 1) + getGray(x + 1, y + 1) -
-                   getGray(x - 1, y - 1) - 2 * getGray(x, y - 1) - getGray(x + 1, y - 1);
-        
-        const magnitude = Math.sqrt(gx * gx + gy * gy);
-        edges[y * width + x] = magnitude > 50 ? 255 : 0;
-      }
+    if (movingRegions.length === 0) {
+      return {
+        centerX: width / 2,
+        centerY: height / 2,
+        width: 0,
+        height: 0,
+        fingerCount: 0,
+        aspectRatio: 1,
+        spreadRatio: 0,
+        openness: 0,
+        compactness: 0
+      };
     }
     
-    return edges;
+    // Find largest moving region (likely the hand)
+    const handRegion = movingRegions.reduce((largest, region) => 
+      region.area > largest.area ? region : largest
+    );
+    
+    // Analyze hand shape characteristics
+    const fingerCount = this.countFingersInRegion(handRegion);
+    const aspectRatio = handRegion.width / handRegion.height;
+    const spreadRatio = this.calculateSpreadRatio(handRegion);
+    const openness = this.calculateOpenness(handRegion);
+    const compactness = handRegion.area / (handRegion.width * handRegion.height);
+    
+    return {
+      centerX: handRegion.centerX,
+      centerY: handRegion.centerY,
+      width: handRegion.width,
+      height: handRegion.height,
+      fingerCount,
+      aspectRatio,
+      spreadRatio,
+      openness,
+      compactness
+    };
   }
 
-  // Count extended fingers using edge detection and contour analysis
-  private countExtendedFingers(edges: Uint8ClampedArray, width: number, height: number): { total: number; pointing: boolean; spread: boolean } {
-    // Scan for finger-like protrusions using edge patterns
-    const fingerTips: { x: number; y: number; width: number }[] = [];
+  // Detect moving regions in the frame (hand movement)
+  private lastFrameData: Uint8ClampedArray | null = null;
+  
+  private detectMovingRegions(pixels: Uint8ClampedArray, width: number, height: number): {
+    centerX: number;
+    centerY: number;
+    width: number;
+    height: number;
+    area: number;
+  }[] {
+    // Convert current frame to grayscale
+    const currentGray = new Uint8ClampedArray(width * height);
+    for (let i = 0; i < width * height; i++) {
+      const pixelIndex = i * 4;
+      currentGray[i] = (pixels[pixelIndex] + pixels[pixelIndex + 1] + pixels[pixelIndex + 2]) / 3;
+    }
     
-    // Look for thin vertical protrusions (fingers)
-    for (let x = Math.floor(width * 0.2); x < Math.floor(width * 0.8); x += 5) {
-      for (let y = Math.floor(height * 0.1); y < Math.floor(height * 0.7); y += 5) {
-        const fingerWidth = this.measureFingerWidth(edges, width, height, x, y);
-        
-        // A finger should be thin (5-15 pixels wide) and have edges
-        if (fingerWidth > 5 && fingerWidth < 20) {
-          const fingerLength = this.measureFingerLength(edges, width, height, x, y);
-          
-          // A finger should be reasonably long
-          if (fingerLength > 15) {
-            fingerTips.push({ x, y, width: fingerWidth });
+    if (!this.lastFrameData) {
+      this.lastFrameData = currentGray.slice();
+      return [];
+    }
+    
+    // Find differences between frames
+    const diff = new Uint8ClampedArray(width * height);
+    for (let i = 0; i < width * height; i++) {
+      const diffValue = Math.abs(currentGray[i] - this.lastFrameData[i]);
+      diff[i] = diffValue > 15 ? 255 : 0; // Movement threshold
+    }
+    
+    this.lastFrameData = currentGray.slice();
+    
+    // Find connected components (moving regions)
+    const regions = this.findConnectedComponents(diff, width, height);
+    
+    return regions.filter(region => region.area > 100); // Filter small movements
+  }
+
+  // Find connected components in binary image
+  private findConnectedComponents(binary: Uint8ClampedArray, width: number, height: number): {
+    centerX: number;
+    centerY: number;
+    width: number;
+    height: number;
+    area: number;
+  }[] {
+    const visited = new Array(width * height).fill(false);
+    const regions: { centerX: number; centerY: number; width: number; height: number; area: number }[] = [];
+    
+    for (let y = 0; y < height; y++) {
+      for (let x = 0; x < width; x++) {
+        const index = y * width + x;
+        if (binary[index] === 255 && !visited[index]) {
+          const region = this.floodFill(binary, visited, width, height, x, y);
+          if (region.area > 0) {
+            regions.push(region);
           }
         }
       }
     }
     
-    // Filter out duplicates and cluster nearby finger detections
-    const uniqueFingers = this.clusterFingerDetections(fingerTips);
+    return regions;
+  }
+
+  // Flood fill to find connected region
+  private floodFill(binary: Uint8ClampedArray, visited: boolean[], width: number, height: number, startX: number, startY: number): {
+    centerX: number;
+    centerY: number;
+    width: number;
+    height: number;
+    area: number;
+  } {
+    const stack = [{ x: startX, y: startY }];
+    const points: { x: number; y: number }[] = [];
     
-    // Determine finger characteristics
-    const pointing = uniqueFingers.length === 1 && uniqueFingers[0].y < height * 0.4; // Single finger in upper area
-    const spread = uniqueFingers.length === 2 && Math.abs(uniqueFingers[0].x - uniqueFingers[1].x) > width * 0.3; // Two fingers far apart
+    let minX = startX, maxX = startX, minY = startY, maxY = startY;
+    
+    while (stack.length > 0) {
+      const { x, y } = stack.pop()!;
+      const index = y * width + x;
+      
+      if (x < 0 || x >= width || y < 0 || y >= height || visited[index] || binary[index] !== 255) {
+        continue;
+      }
+      
+      visited[index] = true;
+      points.push({ x, y });
+      
+      minX = Math.min(minX, x);
+      maxX = Math.max(maxX, x);
+      minY = Math.min(minY, y);
+      maxY = Math.max(maxY, y);
+      
+      // Add neighbors
+      stack.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
+    }
     
     return {
-      total: uniqueFingers.length,
-      pointing,
-      spread
+      centerX: (minX + maxX) / 2,
+      centerY: (minY + maxY) / 2,
+      width: maxX - minX,
+      height: maxY - minY,
+      area: points.length
     };
-  }
-
-  // Measure finger width at a given point
-  private measureFingerWidth(edges: Uint8ClampedArray, width: number, height: number, centerX: number, centerY: number): number {
-    let fingerWidth = 0;
-    
-    // Scan horizontally from center to find finger edges
-    for (let x = centerX; x >= 0; x--) {
-      if (edges[centerY * width + x] === 255) {
-        fingerWidth++;
-      } else {
-        break;
-      }
-    }
-    
-    for (let x = centerX + 1; x < width; x++) {
-      if (edges[centerY * width + x] === 255) {
-        fingerWidth++;
-      } else {
-        break;
-      }
-    }
-    
-    return fingerWidth;
-  }
-
-  // Measure finger length at a given point
-  private measureFingerLength(edges: Uint8ClampedArray, width: number, height: number, centerX: number, centerY: number): number {
-    let fingerLength = 0;
-    
-    // Scan vertically from center to find finger edges
-    for (let y = centerY; y >= 0; y--) {
-      if (edges[y * width + centerX] === 255) {
-        fingerLength++;
-      } else {
-        break;
-      }
-    }
-    
-    for (let y = centerY + 1; y < height; y++) {
-      if (edges[y * width + centerX] === 255) {
-        fingerLength++;
-      } else {
-        break;
-      }
-    }
-    
-    return fingerLength;
   }
 
   private detectPointingMovement(pixels: Uint8ClampedArray, width: number, height: number): { isMovingLeftRight: boolean } {
@@ -483,41 +534,82 @@ export class BIMSignDetector {
     return { isMovingLeftRight: false };
   }
 
-  // Cluster nearby finger detections to avoid duplicates
-  private clusterFingerDetections(fingerTips: { x: number; y: number; width: number }[]): { x: number; y: number; width: number }[] {
-    const clustered: { x: number; y: number; width: number }[] = [];
-    const used = new Set<number>();
+  // Count fingers in a region based on shape analysis
+  private countFingersInRegion(region: { centerX: number; centerY: number; width: number; height: number; area: number }): number {
+    const aspectRatio = region.width / region.height;
+    const compactness = region.area / (region.width * region.height);
     
-    for (let i = 0; i < fingerTips.length; i++) {
-      if (used.has(i)) continue;
-      
-      const cluster = [fingerTips[i]];
-      used.add(i);
-      
-      // Find nearby detections
-      for (let j = i + 1; j < fingerTips.length; j++) {
-        if (used.has(j)) continue;
-        
-        const distance = Math.sqrt(
-          Math.pow(fingerTips[i].x - fingerTips[j].x, 2) + 
-          Math.pow(fingerTips[i].y - fingerTips[j].y, 2)
-        );
-        
-        if (distance < 30) { // Cluster radius
-          cluster.push(fingerTips[j]);
-          used.add(j);
-        }
-      }
-      
-      // Average the cluster to get one finger detection
-      const avgX = cluster.reduce((sum, f) => sum + f.x, 0) / cluster.length;
-      const avgY = cluster.reduce((sum, f) => sum + f.y, 0) / cluster.length;
-      const avgWidth = cluster.reduce((sum, f) => sum + f.width, 0) / cluster.length;
-      
-      clustered.push({ x: avgX, y: avgY, width: avgWidth });
+    // Simple finger counting based on shape characteristics
+    if (aspectRatio > 3 || region.height > region.width * 2) {
+      return 1; // Thin, finger-like shape
+    } else if (aspectRatio < 0.7 && compactness > 0.3) {
+      return 5; // Wide, compact shape (full hand)
+    } else if (region.width > region.height && compactness < 0.5) {
+      return 2; // Wide, spread shape (shaka)
+    } else {
+      return 3; // Default for other shapes
+    }
+  }
+  
+  // Calculate how spread out the hand is
+  private calculateSpreadRatio(region: { centerX: number; centerY: number; width: number; height: number; area: number }): number {
+    return region.width / (region.width + region.height);
+  }
+  
+  // Calculate how open the hand is
+  private calculateOpenness(region: { centerX: number; centerY: number; width: number; height: number; area: number }): number {
+    const compactness = region.area / (region.width * region.height);
+    return 1 - compactness; // More area = more open
+  }
+
+  // Analyze movement patterns over time
+  private analyzeMovementPattern(handContour: { centerX: number; centerY: number; width: number; height: number }): {
+    direction: string;
+    speed: number;
+  } {
+    const now = Date.now();
+    this.handPositionHistory.push({
+      x: handContour.centerX,
+      y: handContour.centerY,
+      timestamp: now
+    });
+    
+    // Keep only recent positions (last 500ms)
+    this.handPositionHistory = this.handPositionHistory.filter(pos => now - pos.timestamp < 500);
+    
+    if (this.handPositionHistory.length < 3) {
+      return { direction: 'none', speed: 0 };
     }
     
-    return clustered;
+    // Calculate movement direction and speed
+    const recent = this.handPositionHistory.slice(-5);
+    let totalDx = 0, totalDy = 0, totalTime = 0;
+    
+    for (let i = 1; i < recent.length; i++) {
+      const dx = recent[i].x - recent[i-1].x;
+      const dy = recent[i].y - recent[i-1].y;
+      const dt = recent[i].timestamp - recent[i-1].timestamp;
+      
+      totalDx += dx;
+      totalDy += dy;
+      totalTime += dt;
+    }
+    
+    const avgDx = totalDx / (recent.length - 1);
+    const avgDy = totalDy / (recent.length - 1);
+    const speed = Math.sqrt(avgDx * avgDx + avgDy * avgDy) / 100; // Normalize speed
+    
+    // Determine predominant direction
+    let direction = 'none';
+    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 5) {
+      direction = 'horizontal';
+    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 5) {
+      direction = 'vertical';
+    } else if (speed > 0.03) {
+      direction = 'depth'; // Fast movement in/out
+    }
+    
+    return { direction, speed };
   }
 
   private getFingerPosition(pixels: Uint8ClampedArray, width: number, height: number): number {
