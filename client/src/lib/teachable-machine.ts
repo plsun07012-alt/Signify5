@@ -321,15 +321,34 @@ export class BIMSignDetector {
     console.log(`🔄 Movement: ${movementPattern.direction}, speed: ${movementPattern.speed.toFixed(2)}`);
     console.log(`📊 Shape: aspect=${handContour.aspectRatio.toFixed(2)}, spread=${handContour.spreadRatio.toFixed(2)}, openness=${handContour.openness.toFixed(2)}`);
     
-    // TIDAK: Pointing finger (with or without movement - shape-based detection)
-    if (handContour.fingerCount === 1 && handContour.aspectRatio > 1.5) {
-      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.05) {
-        console.log('☝️ TIDAK: Pointing finger with horizontal movement detected');
-        return { detectedGesture: 'tidak', confidence: 0.95 };
-      } else if (handContour.height > handContour.width * 1.3) {
-        console.log('☝️ TIDAK: Pointing finger shape detected (static)');
-        return { detectedGesture: 'tidak', confidence: 0.85 };
-      }
+    // Debug TIDAK detection specifically
+    if (handContour.fingerCount === 1 || handContour.fingerCount === 3) {
+      console.log(`🔍 TIDAK check: fingers=${handContour.fingerCount}, height/width=${(handContour.height/handContour.width).toFixed(2)}, movement=${movementPattern.direction}`);
+    }
+    
+    // TIDAK: Multiple detection patterns for pointing finger
+    // Pattern 1: Any horizontal movement with tall shape
+    if (movementPattern.direction === 'horizontal' && handContour.height > handContour.width && movementPattern.speed > 0.03) {
+      console.log('☝️ TIDAK: Horizontal movement with tall shape detected');
+      return { detectedGesture: 'tidak', confidence: 0.95 };
+    }
+    
+    // Pattern 2: Single finger detected
+    if (handContour.fingerCount === 1) {
+      console.log('☝️ TIDAK: Single finger detected');
+      return { detectedGesture: 'tidak', confidence: 0.90 };
+    }
+    
+    // Pattern 3: Tall narrow shape (aspect ratio < 0.7)
+    if (handContour.aspectRatio < 0.7 && handContour.height > 80 && handContour.fingerCount <= 3) {
+      console.log('☝️ TIDAK: Tall narrow pointing shape detected');
+      return { detectedGesture: 'tidak', confidence: 0.85 };
+    }
+    
+    // Pattern 4: Any movement with vertical orientation
+    if (handContour.height > handContour.width * 1.3 && movementPattern.speed > 0.02) {
+      console.log('☝️ TIDAK: Vertical orientation with movement detected');
+      return { detectedGesture: 'tidak', confidence: 0.80 };
     }
     
     // YA: Wide spread hand (shaka gesture) - improved detection
@@ -548,11 +567,11 @@ export class BIMSignDetector {
     const compactness = region.area / (region.width * region.height);
     
     // Improved finger counting based on shape characteristics
-    if (aspectRatio > 2.5 || region.height > region.width * 1.8) {
+    if (aspectRatio > 2.0 || region.height > region.width * 1.5) {
       return 1; // Thin, finger-like shape (pointing)
-    } else if (aspectRatio > 1.5 && compactness < 0.4) {
+    } else if (aspectRatio > 1.3 && compactness < 0.4) {
       return 2; // Wide, spread shape (shaka)
-    } else if (aspectRatio < 0.8 && compactness > 0.4) {
+    } else if (aspectRatio < 0.9 && compactness > 0.4) {
       return 5; // Wide, compact shape (full hand)
     } else if (compactness < 0.3) {
       return 4; // Moderately open hand
