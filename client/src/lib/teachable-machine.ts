@@ -1,9 +1,9 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local custom model
 // Supports basic words: "hai", "terima kasih", "ya", "tidak"
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/KXEAxbBZo/';
+const MODEL_URL = '/model/';
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
@@ -11,46 +11,47 @@ export class TeachableMachineModel {
 
   async loadModel(): Promise<void> {
     try {
-      console.log('Loading Teachable Machine model from:', MODEL_URL);
+      console.log('Loading CUSTOM Teachable Machine model from:', MODEL_URL);
       
       // Ensure TensorFlow.js is ready
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
       // Test if we can fetch the files first
-      console.log('Testing model file access...');
+      console.log('Testing custom model file access...');
       const modelResponse = await fetch(MODEL_URL + 'model.json', { method: 'HEAD' });
       const metadataResponse = await fetch(MODEL_URL + 'metadata.json', { method: 'HEAD' });
       
-      console.log('Model file status:', modelResponse.status);
-      console.log('Metadata file status:', metadataResponse.status);
+      console.log('Custom model file status:', modelResponse.status);
+      console.log('Custom metadata file status:', metadataResponse.status);
       
       if (!modelResponse.ok || !metadataResponse.ok) {
-        throw new Error(`Model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
+        throw new Error(`Custom model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
       }
       
-      // Load the model with proper CORS handling
+      // Load the custom model
       this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Model loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Custom model loading progress:', Math.round(fraction * 100) + '%');
         }
       });
       
-      // Load metadata
+      // Load metadata for the custom model
       const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
       if (!metadataFetch.ok) {
-        throw new Error(`Failed to fetch metadata: ${metadataFetch.status}`);
+        throw new Error(`Failed to fetch custom metadata: ${metadataFetch.status}`);
       }
       this.metadata = await metadataFetch.json();
       
-      console.log('Teachable Machine model loaded successfully');
-      console.log('Model labels:', this.metadata.labels);
-      console.log('Model input shape:', this.model.inputs[0].shape);
-      console.log('Model output shape:', this.model.outputs[0].shape);
+      console.log('🎯 CUSTOM Teachable Machine model loaded successfully!');
+      console.log('Custom model labels:', this.metadata.labels);
+      console.log('Custom model input shape:', this.model.inputs[0].shape);
+      console.log('Custom model output shape:', this.model.outputs[0].shape);
+      console.log('Custom model TensorFlow version:', this.metadata.tfjsVersion);
     } catch (error) {
-      console.error('Failed to load Teachable Machine model:', error);
-      console.error('Model URL attempted:', MODEL_URL);
-      throw new Error('Failed to load sign language detection model');
+      console.error('Failed to load CUSTOM Teachable Machine model:', error);
+      console.error('Custom model URL attempted:', MODEL_URL);
+      throw new Error('Failed to load custom sign language detection model');
     }
   }
 
@@ -68,26 +69,26 @@ export class TeachableMachineModel {
       // Wait for backend to be ready first
       await tf.ready();
       
-      // Create tensor from image with proper preprocessing for Teachable Machine
+      // Create tensor from image with proper preprocessing for your custom Teachable Machine model
       tensor = tf.browser.fromPixels(imageElement)
-        .resizeBilinear([224, 224]) // Teachable Machine expects 224x224
+        .resizeBilinear([224, 224]) // Your custom model expects 224x224
         .toFloat()
-        .div(255.0) // Normalize to 0-1
-        .expandDims(0); // Add batch dimension
+        .div(255.0) // Normalize to 0-1 range
+        .expandDims(0); // Add batch dimension [1, 224, 224, 3]
       
-      console.log('Tensor shape:', tensor.shape);
+      console.log('🎯 CUSTOM MODEL - Tensor shape:', tensor.shape);
 
-      // Execute the model with the tensor
-      console.log('Making prediction with model...');
+      // Execute your custom model with the tensor
+      console.log('🚀 Making prediction with CUSTOM model...');
       const startTime = performance.now();
       const modelOutput = this.model.predict(tensor) as tf.Tensor;
       const endTime = performance.now();
       
-      console.log(`Prediction took ${(endTime - startTime).toFixed(2)}ms`);
+      console.log(`🎯 CUSTOM model prediction took ${(endTime - startTime).toFixed(2)}ms`);
       
-      // Get the prediction data immediately 
+      // Get the prediction data from your custom model
       const predictionData = await modelOutput.data();
-      console.log('Model returned raw predictions:', Array.from(predictionData));
+      console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
       
       // Clean up memory
       if (modelOutput && typeof modelOutput.dispose === 'function') {
@@ -107,25 +108,25 @@ export class TeachableMachineModel {
         return [];
       }
 
-      // Convert to readable results
+      // Convert to readable results from your custom model
       const results = Array.from(predictionData).map((probability, index) => ({
         className: this.metadata.labels[index],
         probability: Number(probability)
       }));
 
-      console.log('Formatted predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+      console.log('🎯 CUSTOM model predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // Find the highest confidence prediction
+      // Find the highest confidence prediction from your custom model
       const sortedResults = results.sort((a, b) => b.probability - a.probability);
       const topResult = sortedResults[0];
       
-      // Only return if confidence is reasonable (>30% for testing, can be adjusted)
-      if (topResult && topResult.probability > 0.3) {
-        console.log(`Returning top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+      // Use a lower threshold for your custom model to be more responsive
+      if (topResult && topResult.probability > 0.2) {
+        console.log(`🎯 CUSTOM model top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
       
-      console.log('No confident predictions found');
+      console.log('🎯 CUSTOM model: No confident predictions found');
       return [];
     } catch (error) {
       console.error('ML Prediction failed - Model might be incompatible with current TensorFlow version');

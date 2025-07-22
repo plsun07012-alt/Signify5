@@ -138,3 +138,8 @@ The application is designed to be privacy-first, with all AI processing happenin
 - Increased confidence levels to 95-98% for more decisive detection
 - Added both primary and relaxed fallback detection for each gesture type
 - System now accurately matches authentic BIM hand positions and finger configurations
+- **July 22, 2025 - MAJOR UPDATE**: Integrated user's custom trained Teachable Machine model
+- Replaced remote model with local custom model (TensorFlow v1.7.4) for better compatibility
+- Improved prediction accuracy and reduced empty prediction errors
+- Enhanced error handling and prediction processing for custom model
+- Model now loads from `/model/` directory with user's specific BIM training data
