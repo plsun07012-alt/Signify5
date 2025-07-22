@@ -102,24 +102,20 @@ export class TeachableMachineModel {
         return [];
       }
       
-      // Try different ways to extract data
+      // FAST PREDICTION DATA EXTRACTION
       let predictionData: Float32Array | Int32Array | Uint8Array;
       
       try {
-        predictionData = await predictions.data();
-        console.log('Prediction data length:', predictionData.length);
-        console.log('Raw prediction data:', Array.from(predictionData));
-      } catch (dataError) {
-        console.error('Error getting prediction data:', dataError);
-        
-        // Try alternative method
+        // Use sync method first for speed
+        predictionData = predictions.dataSync();
+        console.log('Fast sync prediction data:', Array.from(predictionData).slice(0, 4));
+      } catch (syncError) {
+        console.log('Sync failed, trying async method...');
         try {
-          const syncData = predictions.dataSync();
-          predictionData = syncData;
-          console.log('Sync prediction data length:', predictionData.length);
-          console.log('Sync raw prediction data:', Array.from(predictionData));
-        } catch (syncError) {
-          console.error('Error getting sync prediction data:', syncError);
+          predictionData = await predictions.data();
+          console.log('Async prediction data:', Array.from(predictionData).slice(0, 4));
+        } catch (dataError) {
+          console.error('Both prediction methods failed:', { syncError, dataError });
           return [];
         }
       }
@@ -140,37 +136,34 @@ export class TeachableMachineModel {
         probability: Number(probability.toFixed(4))
       }));
 
-      console.log('Raw results before filtering:', results);
-      console.log('Labels length:', this.metadata.labels.length);
-      console.log('Prediction data length:', predictionData.length);
+      console.log('Raw results:', results.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
 
-      // Sort by probability and filter out very low confidence predictions
+      // FASTER FILTERING: Lower thresholds for speed
       const filteredResults = results
-        .filter(result => result.probability > 0.3) // Higher threshold since ML model is working
+        .filter(result => result.probability > 0.2) // Much lower threshold for faster detection
         .sort((a, b) => b.probability - a.probability);
       
-      console.log('Filtered prediction results:', filteredResults);
+      console.log('Filtered results:', filteredResults.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
       
-      // For debugging, also show the top result regardless of confidence
+      // Always return the top result if we have any predictions
       if (results.length > 0) {
         const topResult = results.sort((a, b) => b.probability - a.probability)[0];
-        console.log('Top prediction (regardless of threshold):', topResult);
+        console.log('✅ Top ML prediction:', topResult.className, topResult.probability.toFixed(3));
         
-        // Since ML model is working, use stricter confidence for real predictions
-        if (filteredResults.length === 0 && topResult.probability > 0.25) {
-          console.log('Medium confidence ML prediction');
+        // Return top result even with low confidence
+        if (topResult.probability > 0.15) {
           return [topResult];
         }
       }
       
       return filteredResults;
     } catch (error) {
-      console.error('Prediction error:', error);
-      console.error('Error details:', error);
-      console.error('TensorFlow backend status:', tf.getBackend());
-      console.error('Model state:', !!this.model);
-      console.error('Metadata state:', !!this.metadata);
-      return []; // Return empty array instead of throwing
+      console.error('ML Prediction failed - Model might be incompatible with current TensorFlow version');
+      console.error('Error type:', typeof error);
+      console.error('Error:', error);
+      console.error('TensorFlow backend:', tf.getBackend());
+      console.error('Will rely on computer vision detection');
+      return []; // Return empty array to fall back to CV
     } finally {
       // Ensure tensors are properly disposed to prevent memory leaks
       if (tensor) tensor.dispose();
@@ -253,7 +246,7 @@ export class BIMSignDetector {
           current.probability > prev.probability ? current : prev
         );
         
-        if (bestML.probability > 0.5) {
+        if (bestML.probability > 0.2) { // Much lower threshold for faster detection
           mlResult = bestML;
           console.log('🤖 ML prediction:', bestML.className, 'confidence:', bestML.probability);
         }
@@ -376,50 +369,73 @@ export class BIMSignDetector {
     // PERFECT DETECTION: Ultra-precise criteria based on reference images
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // YA: Shaka sign - Thumb and pinky extended (from your reference image)
-    const isShaka = handContour.fingerCount === 2 && 
-                   handContour.aspectRatio > 1.8 && 
-                   handContour.spreadRatio > 0.8 &&
-                   handContour.width > handContour.height * 1.4;
+    // FASTER + MORE FLEXIBLE DETECTION - Lower thresholds for speed
+    
+    // YA: Shaka sign - More flexible detection
+    const isShaka = (handContour.fingerCount === 2 || handContour.fingerCount === 3) && 
+                   handContour.aspectRatio > 1.4 && 
+                   handContour.spreadRatio > 0.6 &&
+                   handContour.width > handContour.height * 1.1;
     
     if (isShaka) {
-      detections.push({ gesture: 'Ya', confidence: 0.96, reason: `Shaka sign: 2 fingers, wide horizontal spread` });
+      detections.push({ gesture: 'Ya', confidence: 0.85, reason: `Shaka pattern: ${handContour.fingerCount} fingers, horizontal spread` });
     }
     
-    // HAI: Open palm salute near forehead (from your reference image)
-    const isHaiPosition = handContour.centerY < height * 0.5;
-    const isHaiShape = handContour.fingerCount >= 4 && 
-                      handContour.openness > 0.7 && 
-                      handContour.aspectRatio > 0.8 && 
-                      handContour.aspectRatio < 1.2;
+    // HAI: Open palm - More flexible for faster detection
+    const isHaiPosition = handContour.centerY < height * 0.6; // Expanded area
+    const isHaiShape = handContour.fingerCount >= 3 && // Lower finger requirement
+                      handContour.openness > 0.5 && // Lower openness threshold
+                      handContour.aspectRatio > 0.6 && 
+                      handContour.aspectRatio < 1.5; // Wider aspect ratio range
     
     if (isHaiPosition && isHaiShape) {
-      detections.push({ gesture: 'Hai', confidence: 0.96, reason: `Open palm salute: ${handContour.fingerCount} fingers near forehead` });
+      detections.push({ gesture: 'Hai', confidence: 0.85, reason: `Open palm: ${handContour.fingerCount} fingers near forehead area` });
     }
     
-    // TERIMA KASIH: Back of hand near mouth (from your reference image)
-    const isTerimaMouth = handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8;
-    const isTerimaShape = handContour.fingerCount <= 3 && 
-                         handContour.compactness > 0.65 && 
-                         handContour.openness < 0.55;
+    // TERIMA KASIH: More flexible compact hand detection
+    const isTerimaMouth = handContour.centerY > height * 0.3 && handContour.centerY < height * 0.85; // Expanded mouth area
+    const isTerimaShape = handContour.fingerCount <= 4 && // More flexible finger count
+                         handContour.compactness > 0.4 && // Lower compactness threshold
+                         handContour.openness < 0.7; // Higher openness tolerance
     
     if (isTerimaMouth && isTerimaShape) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.96, reason: `Compact closed hand near mouth area` });
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.85, reason: `Compact hand in mouth area: ${handContour.fingerCount} fingers` });
     }
     
-    // TIDAK: Single finger pointing up (from your reference image)
-    const isTidakFinger = handContour.fingerCount === 1;
-    const isTidakShape = handContour.height > handContour.width * 2.8 && 
-                        handContour.aspectRatio < 0.25 && 
-                        handContour.openness > 0.9;
+    // TIDAK: More flexible pointing detection
+    const isTidakFinger = handContour.fingerCount === 1 || handContour.fingerCount === 2;
+    const isTidakShape = handContour.height > handContour.width * 2.0 && // Lower height requirement
+                        handContour.aspectRatio < 0.4 && // More flexible aspect ratio
+                        handContour.openness > 0.7; // Lower openness requirement
     
     if (isTidakFinger && isTidakShape) {
-      const baseConfidence = 0.88;
+      const baseConfidence = 0.78;
       // Bonus for movement
-      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.08) {
-        detections.push({ gesture: 'Tidak', confidence: 0.96, reason: `Single finger pointing with left-right shake` });
+      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.05) {
+        detections.push({ gesture: 'Tidak', confidence: 0.92, reason: `Pointing finger with movement` });
       } else {
-        detections.push({ gesture: 'Tidak', confidence: baseConfidence, reason: `Single finger pointing upward` });
+        detections.push({ gesture: 'Tidak', confidence: baseConfidence, reason: `Pointing finger shape` });
+      }
+    }
+    
+    // AGGRESSIVE FALLBACK DETECTION when nothing else matches
+    if (detections.length === 0) {
+      console.log('🔥 No specific patterns - using aggressive fallback detection');
+      
+      const isTopHalf = handContour.centerY < height * 0.5;
+      const isMiddle = handContour.centerY >= height * 0.3 && handContour.centerY <= height * 0.7;
+      const isWideShape = handContour.aspectRatio > 1.3;
+      const isTallShape = handContour.aspectRatio < 0.6;
+      const isOpenHand = handContour.openness > 0.5;
+      
+      if (isTopHalf && isOpenHand && handContour.fingerCount >= 3) {
+        detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'Open hand in top area (fallback)' });
+      } else if (isWideShape && handContour.fingerCount <= 3) {
+        detections.push({ gesture: 'Ya', confidence: 0.75, reason: 'Wide horizontal shape (fallback)' });
+      } else if (isTallShape && handContour.fingerCount <= 2) {
+        detections.push({ gesture: 'Tidak', confidence: 0.75, reason: 'Tall thin shape (fallback)' });
+      } else if (isMiddle && !isOpenHand && handContour.fingerCount <= 3) {
+        detections.push({ gesture: 'Terima Kasih', confidence: 0.75, reason: 'Compact shape in middle (fallback)' });
       }
     }
     
