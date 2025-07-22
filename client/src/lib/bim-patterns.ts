@@ -157,7 +157,8 @@ export class BIMPatternDetector {
     this.detectionStability.set(gesture, currentCount + 1);
     
     // Clear other gesture counts
-    for (const [key, _] of this.detectionStability) {
+    const keys = Array.from(this.detectionStability.keys());
+    for (const key of keys) {
       if (key !== gesture) {
         this.detectionStability.set(key, 0);
       }

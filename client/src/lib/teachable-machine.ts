@@ -56,6 +56,8 @@ export class TeachableMachineModel {
 
   async predict(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number }[]> {
     if (!this.model || !this.metadata) {
+      console.log('Model state:', !!this.model);
+      console.log('Metadata state:', !!this.metadata);
       throw new Error('Model not loaded');
     }
 
@@ -63,100 +65,68 @@ export class TeachableMachineModel {
     let predictions: tf.Tensor | null = null;
 
     try {
-      // Teachable Machine specific preprocessing
+      // Wait for backend to be ready first
+      await tf.ready();
+      
+      // Create tensor from image with proper preprocessing for Teachable Machine
       tensor = tf.browser.fromPixels(imageElement)
-        .resizeBilinear([224, 224])
+        .resizeBilinear([224, 224]) // Teachable Machine expects 224x224
         .toFloat()
-        .div(255.0)
-        .expandDims(0);
+        .div(255.0) // Normalize to 0-1
+        .expandDims(0); // Add batch dimension
       
       console.log('Tensor shape:', tensor.shape);
 
-      // Make prediction - ensure backend is ready
-      if (!tf.getBackend()) {
-        await tf.ready();
-      }
-      
+      // Execute the model with the tensor
       console.log('Making prediction with model...');
-      console.log('Model summary:', this.model.outputs.map(o => ({ name: o.name, shape: o.shape })));
+      const startTime = performance.now();
+      const modelOutput = this.model.predict(tensor) as tf.Tensor;
+      const endTime = performance.now();
       
-      const modelOutput = this.model.predict(tensor);
-      console.log('Model output type:', typeof modelOutput);
-      console.log('Model output is array:', Array.isArray(modelOutput));
+      console.log(`Prediction took ${(endTime - startTime).toFixed(2)}ms`);
       
-      // Handle both single tensor and array of tensors
-      if (Array.isArray(modelOutput)) {
-        predictions = modelOutput[0] as tf.Tensor;
-        console.log('Model returned array, using first tensor');
-      } else {
-        predictions = modelOutput as tf.Tensor;
+      // Get the prediction data immediately 
+      const predictionData = await modelOutput.data();
+      console.log('Model returned raw predictions:', Array.from(predictionData));
+      
+      // Clean up memory
+      if (modelOutput && typeof modelOutput.dispose === 'function') {
+        modelOutput.dispose();
       }
       
-      console.log('Prediction tensor shape:', predictions.shape);
-      console.log('Prediction tensor dtype:', predictions.dtype);
-      console.log('Prediction tensor size:', predictions.size);
-      
-      // Check if the prediction tensor is empty
-      if (predictions.size === 0) {
-        console.log('Prediction tensor is empty');
-        return [];
-      }
-      
-      // FAST PREDICTION DATA EXTRACTION
-      let predictionData: Float32Array | Int32Array | Uint8Array;
-      
-      try {
-        // Use sync method first for speed
-        predictionData = predictions.dataSync();
-        console.log('Fast sync prediction data:', Array.from(predictionData).slice(0, 4));
-      } catch (syncError) {
-        console.log('Sync failed, trying async method...');
-        try {
-          predictionData = await predictions.data();
-          console.log('Async prediction data:', Array.from(predictionData).slice(0, 4));
-        } catch (dataError) {
-          console.error('Both prediction methods failed:', { syncError, dataError });
-          return [];
-        }
-      }
-
       // Check if we have valid prediction data
       if (predictionData.length === 0) {
-        console.log('Empty prediction data returned');
+        console.log('Empty prediction array returned from model');
         return [];
       }
       
-      if (predictionData.length !== this.metadata.labels.length) {
-        console.log('Prediction data length mismatch:', predictionData.length, 'vs labels:', this.metadata.labels.length);
+      // Validate against expected labels
+      const expectedLength = this.metadata.labels.length;
+      if (predictionData.length !== expectedLength) {
+        console.log(`Length mismatch: got ${predictionData.length}, expected ${expectedLength}`);
+        return [];
       }
 
-      // Format results with improved confidence thresholds
+      // Convert to readable results
       const results = Array.from(predictionData).map((probability, index) => ({
-        className: this.metadata.labels[index] || `Unknown_${index}`,
-        probability: Number(probability.toFixed(4))
+        className: this.metadata.labels[index],
+        probability: Number(probability)
       }));
 
-      console.log('Raw results:', results.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
+      console.log('Formatted predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // STABLE FILTERING: Higher thresholds for consistency
-      const filteredResults = results
-        .filter(result => result.probability > 0.6) // Higher threshold for stability
-        .sort((a, b) => b.probability - a.probability);
+      // Find the highest confidence prediction
+      const sortedResults = results.sort((a, b) => b.probability - a.probability);
+      const topResult = sortedResults[0];
       
-      console.log('Filtered results:', filteredResults.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
-      
-      // Only return confident predictions
-      if (results.length > 0) {
-        const topResult = results.sort((a, b) => b.probability - a.probability)[0];
-        console.log('Top ML prediction:', topResult.className, topResult.probability.toFixed(3));
-        
-        // Only return if confidence is high enough
-        if (topResult.probability > 0.5) {
-          return [topResult];
-        }
+      // Only return if confidence is reasonable (>30% for testing, can be adjusted)
+      if (topResult && topResult.probability > 0.3) {
+        console.log(`Returning top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        return [topResult];
       }
       
-      return filteredResults;
+      console.log('No confident predictions found');
+      return [];
     } catch (error) {
       console.error('ML Prediction failed - Model might be incompatible with current TensorFlow version');
       console.error('Error type:', typeof error);
@@ -165,9 +135,10 @@ export class TeachableMachineModel {
       console.error('Will rely on computer vision detection');
       return []; // Return empty array to fall back to CV
     } finally {
-      // Ensure tensors are properly disposed to prevent memory leaks
-      if (tensor) tensor.dispose();
-      if (predictions) predictions.dispose();
+      // Cleanup tensors
+      if (tensor && typeof tensor.dispose === 'function') {
+        tensor.dispose();
+      }
       
       // Force garbage collection of GPU memory periodically
       if (tf.memory().numTensors > 100) {
