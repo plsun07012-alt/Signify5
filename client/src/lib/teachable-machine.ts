@@ -370,24 +370,24 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Tidak', confidence: 0.95, reason: `BIM: Pointing gesture detected` });
     }
     
-    // TERIMA KASIH: Open palm near mouth/chin area - MORE FLEXIBLE
-    const isTerimaPosition = handContour.centerY > height * 0.3 && handContour.centerY < height * 0.9; // Broader mouth area
-    const isTerimaPalm = handContour.fingerCount >= 3 && // 3+ fingers visible (more flexible)
-                        handContour.openness > 0.5 && // Open palm (lower threshold)
-                        handContour.aspectRatio > 0.5 && handContour.aspectRatio < 1.8; // Broader palm shape range
+    // TERIMA KASIH: Open palm near mouth/chin area - SPECIFIC POSITIONING
+    const isTerimaPosition = handContour.centerY > height * 0.45 && handContour.centerY < height * 0.75; // Specific mouth area only
+    const isTerimaPalm = handContour.fingerCount >= 4 && // 4+ fingers for clear palm
+                        handContour.openness > 0.7 && // Clear open palm
+                        handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.4; // Palm proportions
     
     if (isTerimaPosition && isTerimaPalm) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.95, reason: `BIM: Palm near mouth/chin area` });
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.95, reason: `BIM: Clear palm at mouth level` });
     }
     
-    // ADDITIONAL TERIMA KASIH: Specific mouth-to-chin gesture pattern
-    const isTerimaSpecific = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75 && // Mouth-chin zone
-                             handContour.fingerCount >= 3 && // Open palm
-                             handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.5 && // Palm proportions
-                             handContour.openness > 0.6; // Open hand
+    // ADDITIONAL TERIMA KASIH: Only for very specific mouth positioning
+    const isTerimaSpecific = handContour.centerY > height * 0.5 && handContour.centerY < height * 0.7 && // Narrow mouth zone
+                             handContour.fingerCount >= 4 && // Clear palm only
+                             handContour.aspectRatio > 0.8 && handContour.aspectRatio < 1.3 && // Square palm
+                             handContour.openness > 0.8; // Very open hand
     
     if (isTerimaSpecific && detections.length === 0) { // Only if no other detection
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Mouth-chin palm gesture` });
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.85, reason: `BIM: Specific mouth-level palm` });
     }
     
     // FALLBACK DETECTION: More inclusive patterns for all gestures
@@ -409,10 +409,11 @@ export class BIMSignDetector {
         detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'BIM: Upper area palm (likely Hai)' });
       }
       
-      // TERIMA KASIH detection - middle/lower area gesture (enhanced)
-      else if ((handContour.centerY > height * 0.25 && handContour.fingerCount >= 3 && handContour.openness > 0.4) ||
-               (handContour.centerY > height * 0.3 && handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.6)) {
-        detections.push({ gesture: 'Terima Kasih', confidence: 0.80, reason: 'BIM: Palm gesture near mouth area (likely Terima Kasih)' });
+      // TERIMA KASIH detection - SPECIFIC mouth area only
+      else if (handContour.centerY > height * 0.5 && handContour.centerY < height * 0.75 && 
+               handContour.fingerCount >= 4 && handContour.openness > 0.7 &&
+               handContour.aspectRatio > 0.8 && handContour.aspectRatio < 1.3) {
+        detections.push({ gesture: 'Terima Kasih', confidence: 0.70, reason: 'BIM: Clear mouth-level palm (likely Terima Kasih)' });
       }
     }
     
