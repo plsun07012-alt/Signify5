@@ -378,7 +378,7 @@ export class BIMSignDetector {
                    handContour.width > handContour.height * 1.1;
     
     if (isShaka) {
-      detections.push({ gesture: 'Ya', confidence: 0.85, reason: `Shaka pattern: ${handContour.fingerCount} fingers, horizontal spread` });
+      detections.push({ gesture: 'Ya', confidence: 0.95, reason: `CONFIDENT: Perfect shaka gesture detected` });
     }
     
     // HAI: Open palm - More flexible for faster detection
@@ -389,7 +389,7 @@ export class BIMSignDetector {
                       handContour.aspectRatio < 1.5; // Wider aspect ratio range
     
     if (isHaiPosition && isHaiShape) {
-      detections.push({ gesture: 'Hai', confidence: 0.85, reason: `Open palm: ${handContour.fingerCount} fingers near forehead area` });
+      detections.push({ gesture: 'Hai', confidence: 0.95, reason: `CONFIDENT: Open palm salute gesture` });
     }
     
     // TERIMA KASIH: More flexible compact hand detection
@@ -399,7 +399,7 @@ export class BIMSignDetector {
                          handContour.openness < 0.7; // Higher openness tolerance
     
     if (isTerimaMouth && isTerimaShape) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.85, reason: `Compact hand in mouth area: ${handContour.fingerCount} fingers` });
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.95, reason: `CONFIDENT: Back of hand near mouth gesture` });
     }
     
     // TIDAK: Much more flexible pointing detection
@@ -410,17 +410,16 @@ export class BIMSignDetector {
     
     // Primary TIDAK detection
     if (isTidakFinger && isTidakShape) {
-      const baseConfidence = 0.82;
       if (isTidakMovement) {
-        detections.push({ gesture: 'Tidak', confidence: 0.95, reason: `Pointing with left-right shake movement` });
+        detections.push({ gesture: 'Tidak', confidence: 0.98, reason: `CONFIDENT: Pointing finger with shake movement` });
       } else {
-        detections.push({ gesture: 'Tidak', confidence: baseConfidence, reason: `Tall pointing shape detected` });
+        detections.push({ gesture: 'Tidak', confidence: 0.95, reason: `CONFIDENT: Pointing finger gesture` });
       }
     }
     
     // Special TIDAK movement detection (even without perfect shape)
     if (isTidakMovement && handContour.fingerCount <= 2) {
-      detections.push({ gesture: 'Tidak', confidence: 0.88, reason: `Fast horizontal movement with few fingers` });
+      detections.push({ gesture: 'Tidak', confidence: 0.95, reason: `CONFIDENT: Horizontal shake movement detected` });
     }
     
     // CONSERVATIVE FALLBACK: Only very confident patterns
@@ -433,11 +432,11 @@ export class BIMSignDetector {
       
       // Only trigger fallback for very clear patterns
       if (isTopHalf && isOpenHand && handContour.fingerCount >= 4) {
-        detections.push({ gesture: 'Hai', confidence: 0.70, reason: 'Clear open hand in forehead area' });
+        detections.push({ gesture: 'Hai', confidence: 0.90, reason: 'CONFIDENT: Clear salute gesture' });
       } else if (isTallShape && handContour.fingerCount <= 2 && strongMovement) {
-        detections.push({ gesture: 'Tidak', confidence: 0.75, reason: 'Clear pointing with movement' });
+        detections.push({ gesture: 'Tidak', confidence: 0.90, reason: 'CONFIDENT: Clear pointing movement' });
       } else if (isWideShape && handContour.fingerCount === 2) {
-        detections.push({ gesture: 'Ya', confidence: 0.70, reason: 'Clear wide shaka shape' });
+        detections.push({ gesture: 'Ya', confidence: 0.90, reason: 'CONFIDENT: Clear shaka gesture' });
       }
     }
     

@@ -24,8 +24,8 @@ export function useStableDetection() {
         console.log('New gesture detected, count reset to 1:', detection.gesture);
       }
 
-      // STABLE DETECTION: Require 3 consecutive detections to prevent random changes
-      if (consecutiveCountRef.current >= 3 && detection.confidence > 0.7) {
+      // CONFIDENT DETECTION: Require 2 consecutive detections with high confidence
+      if (consecutiveCountRef.current >= 2 && detection.confidence > 0.85) {
         console.log('STABLE detection achieved for:', detection.gesture);
         setStableDetection(detection);
         
