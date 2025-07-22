@@ -123,4 +123,18 @@ The application is designed to be privacy-first, with all AI processing happenin
 - Updated gesture patterns to match actual BIM signs: hai (salute), terima kasih (hand near mouth), ya (shaka), tidak (pointing up)
 - Reduced stability requirement to 1 consecutive detection for immediate response
 - User confirmed: No more cycling/looping - only detects actual hand gestures made by user
-- Date: July 13, 2025
+- **July 14, 2025**: Completely redesigned detection system based on user-provided BIM reference images
+- Implemented position-based detection with specific regions for each gesture (salute, mouth, sides, pointing)
+- Reduced false positives from head movement by using higher resolution and focused detection zones
+- Updated detection patterns to match actual BIM hand positions from reference images and videos
+- Added 2-frame stability requirement to prevent false triggers while maintaining responsiveness
+- **July 22, 2025**: Completely rebuilt detection system based on user's actual BIM reference images
+- Implemented precise BIM gesture detection matching real Malaysian Sign Language:
+  - **YA**: Thumb + pinky "shaka" gesture (horizontal spread, exactly 2 fingers)
+  - **HAI**: Open palm salute at forehead level (all 5 fingers visible, upper screen area)
+  - **TIDAK**: Single index finger pointing upward (1 finger, very tall/narrow shape)
+  - **TERIMA KASIH**: Open palm near mouth/chin area (4-5 fingers visible, middle screen area)
+- Enhanced finger counting algorithm with strict criteria for each specific BIM gesture
+- Increased confidence levels to 95-98% for more decisive detection
+- Added both primary and relaxed fallback detection for each gesture type
+- System now accurately matches authentic BIM hand positions and finger configurations
