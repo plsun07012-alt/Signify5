@@ -3,7 +3,7 @@ import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model
 // Supports basic words: "hai", "terima kasih", "ya", "tidak"
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/Iz41KV5uh/';
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/KXEAxbBZo/';
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
