@@ -138,20 +138,20 @@ export class TeachableMachineModel {
 
       console.log('Raw results:', results.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
 
-      // FASTER FILTERING: Lower thresholds for speed
+      // STABLE FILTERING: Higher thresholds for consistency
       const filteredResults = results
-        .filter(result => result.probability > 0.2) // Much lower threshold for faster detection
+        .filter(result => result.probability > 0.6) // Higher threshold for stability
         .sort((a, b) => b.probability - a.probability);
       
       console.log('Filtered results:', filteredResults.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
       
-      // Always return the top result if we have any predictions
+      // Only return confident predictions
       if (results.length > 0) {
         const topResult = results.sort((a, b) => b.probability - a.probability)[0];
-        console.log('✅ Top ML prediction:', topResult.className, topResult.probability.toFixed(3));
+        console.log('Top ML prediction:', topResult.className, topResult.probability.toFixed(3));
         
-        // Return top result even with low confidence
-        if (topResult.probability > 0.15) {
+        // Only return if confidence is high enough
+        if (topResult.probability > 0.5) {
           return [topResult];
         }
       }
@@ -246,7 +246,7 @@ export class BIMSignDetector {
           current.probability > prev.probability ? current : prev
         );
         
-        if (bestML.probability > 0.2) { // Much lower threshold for faster detection
+        if (bestML.probability > 0.6) { // Higher threshold for stability
           mlResult = bestML;
           console.log('🤖 ML prediction:', bestML.className, 'confidence:', bestML.probability);
         }
@@ -423,29 +423,21 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Tidak', confidence: 0.88, reason: `Fast horizontal movement with few fingers` });
     }
     
-    // AGGRESSIVE FALLBACK DETECTION when nothing else matches
+    // CONSERVATIVE FALLBACK: Only very confident patterns
     if (detections.length === 0) {
-      console.log('🔥 No specific patterns - using aggressive fallback detection');
+      const isTopHalf = handContour.centerY < height * 0.4;
+      const isWideShape = handContour.aspectRatio > 1.8;
+      const isTallShape = handContour.aspectRatio < 0.4;
+      const isOpenHand = handContour.openness > 0.7;
+      const strongMovement = movementPattern.speed > 0.15;
       
-      const isTopHalf = handContour.centerY < height * 0.5;
-      const isMiddle = handContour.centerY >= height * 0.3 && handContour.centerY <= height * 0.7;
-      const isWideShape = handContour.aspectRatio > 1.3;
-      const isTallShape = handContour.aspectRatio < 0.6;
-      const isOpenHand = handContour.openness > 0.5;
-      
-      if (isTopHalf && isOpenHand && handContour.fingerCount >= 3) {
-        detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'Open hand in top area (fallback)' });
-      } else if (isWideShape && handContour.fingerCount <= 3) {
-        detections.push({ gesture: 'Ya', confidence: 0.75, reason: 'Wide horizontal shape (fallback)' });
-      } else if (isTallShape || (handContour.aspectRatio < 0.7 && handContour.fingerCount <= 2)) {
-        detections.push({ gesture: 'Tidak', confidence: 0.80, reason: 'Tall/narrow shape - likely pointing (fallback)' });
-      } else if (isMiddle && !isOpenHand && handContour.fingerCount <= 3) {
-        detections.push({ gesture: 'Terima Kasih', confidence: 0.75, reason: 'Compact shape in middle (fallback)' });
-      }
-      
-      // Extra TIDAK fallback for any movement pattern
-      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.05) {
-        detections.push({ gesture: 'Tidak', confidence: 0.85, reason: 'Strong horizontal movement - likely TIDAK shake' });
+      // Only trigger fallback for very clear patterns
+      if (isTopHalf && isOpenHand && handContour.fingerCount >= 4) {
+        detections.push({ gesture: 'Hai', confidence: 0.70, reason: 'Clear open hand in forehead area' });
+      } else if (isTallShape && handContour.fingerCount <= 2 && strongMovement) {
+        detections.push({ gesture: 'Tidak', confidence: 0.75, reason: 'Clear pointing with movement' });
+      } else if (isWideShape && handContour.fingerCount === 2) {
+        detections.push({ gesture: 'Ya', confidence: 0.70, reason: 'Clear wide shaka shape' });
       }
     }
     
