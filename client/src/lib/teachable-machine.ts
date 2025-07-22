@@ -232,24 +232,74 @@ export class BIMSignDetector {
   }
 
   async detectSign(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
-    // Try ML model first, then fall back to responsive gesture detection
-    if (this.teachableModel.isLoaded()) {
-      console.log('Model is loaded, attempting ML detection...');
-      
-      try {
-        const result = await this.tryMLDetection(imageElement);
-        if (result) {
-          console.log('ML detection successful:', result);
-          return result;
-        }
-      } catch (error) {
-        console.error('ML detection error:', error);
-        this.mlModelFailures++;
-      }
+    if (!this.teachableModel.isLoaded()) {
+      console.log('Model not loaded, skipping detection');
+      return null;
     }
-    
-    // Use responsive gesture detection as fallback
-    return this.tryResponsiveGestureDetection(imageElement);
+
+    try {
+      console.log('🎯 PERFECT DETECTION: Combining ML + Computer Vision');
+      
+      // Get computer vision analysis for detailed hand shape data
+      const cvResult = this.tryResponsiveGestureDetection(imageElement);
+      
+      // Get ML model prediction
+      console.log('Model is loaded, attempting ML detection...');
+      const mlPredictions = await this.teachableModel.predict(imageElement);
+      
+      let mlResult: { className: string; probability: number } | null = null;
+      if (mlPredictions && mlPredictions.length > 0) {
+        const bestML = mlPredictions.reduce((prev, current) => 
+          current.probability > prev.probability ? current : prev
+        );
+        
+        if (bestML.probability > 0.5) {
+          mlResult = bestML;
+          console.log('🤖 ML prediction:', bestML.className, 'confidence:', bestML.probability);
+        }
+      }
+      
+      // PERFECT DETECTION: Combine both approaches
+      if (mlResult && cvResult) {
+        // Both systems detected something - check for agreement
+        const mlGesture = mlResult.className.toLowerCase();
+        const cvGesture = cvResult.className.toLowerCase();
+        
+        if (mlGesture === cvGesture) {
+          console.log('🎯 PERFECT MATCH: Both ML and CV agree on', mlGesture);
+          return {
+            className: mlResult.className,
+            probability: Math.min(0.99, mlResult.probability + 0.15) // High confidence for agreement
+          };
+        }
+        
+        // Disagreement - use confidence to decide
+        if (mlResult.probability > cvResult.probability) {
+          console.log('📊 Using ML result (higher confidence):', mlResult.className);
+          return mlResult;
+        } else {
+          console.log('🔍 Using CV result (higher confidence):', cvResult.className);
+          return cvResult;
+        }
+      }
+      
+      // Only one system detected something
+      if (mlResult) {
+        console.log('🤖 ML-only detection:', mlResult.className);
+        return mlResult;
+      }
+      
+      if (cvResult) {
+        console.log('👁️ CV-only detection:', cvResult.className);
+        return cvResult;
+      }
+      
+      return null;
+    } catch (error) {
+      console.error('Perfect detection error:', error);
+      this.mlModelFailures++;
+      return null;
+    }
   }
 
   private simpleDetection(): { className: string; probability: number } | null {
@@ -323,47 +373,53 @@ export class BIMSignDetector {
     console.log(`🎯 Position: Y=${Math.round(handContour.centerY)} | Forehead<${Math.round(height * 0.5)} | Mouth(${Math.round(height * 0.4)}-${Math.round(height * 0.8)})`);
     console.log(`🔢 Detection: All gestures equal priority`);
     
-    // Very specific detection criteria to prevent cross-detection
+    // PERFECT DETECTION: Ultra-precise criteria based on reference images
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // HAI: Open palm salute - MUST be near forehead with 4-5 fingers
-    const isNearForehead = handContour.centerY < height * 0.45;
-    const isOpenPalm = handContour.fingerCount >= 4 && handContour.openness > 0.65;
-    const isCorrectShape = handContour.aspectRatio > 0.8 && handContour.aspectRatio < 1.3;
+    // YA: Shaka sign - Thumb and pinky extended (from your reference image)
+    const isShaka = handContour.fingerCount === 2 && 
+                   handContour.aspectRatio > 1.8 && 
+                   handContour.spreadRatio > 0.8 &&
+                   handContour.width > handContour.height * 1.4;
     
-    if (isNearForehead && isOpenPalm && isCorrectShape) {
-      detections.push({ gesture: 'hai', confidence: 0.95, reason: `Open palm (${handContour.fingerCount} fingers) near forehead` });
+    if (isShaka) {
+      detections.push({ gesture: 'Ya', confidence: 0.96, reason: `Shaka sign: 2 fingers, wide horizontal spread` });
     }
     
-    // YA: Shaka sign - MUST be exactly 2 fingers with wide horizontal spread
-    const isTwoFingers = handContour.fingerCount === 2;
-    const isWideSpread = handContour.spreadRatio > 0.75 && handContour.aspectRatio > 1.6;
-    const isHorizontal = handContour.width > handContour.height * 1.3;
+    // HAI: Open palm salute near forehead (from your reference image)
+    const isHaiPosition = handContour.centerY < height * 0.5;
+    const isHaiShape = handContour.fingerCount >= 4 && 
+                      handContour.openness > 0.7 && 
+                      handContour.aspectRatio > 0.8 && 
+                      handContour.aspectRatio < 1.2;
     
-    if (isTwoFingers && isWideSpread && isHorizontal) {
-      detections.push({ gesture: 'ya', confidence: 0.95, reason: `Shaka (2 fingers, wide spread)` });
+    if (isHaiPosition && isHaiShape) {
+      detections.push({ gesture: 'Hai', confidence: 0.96, reason: `Open palm salute: ${handContour.fingerCount} fingers near forehead` });
     }
     
-    // TERIMA KASIH: Back of hand near mouth - MUST be compact and closed
-    const isNearMouth = handContour.centerY > height * 0.45 && handContour.centerY < height * 0.75;
-    const isCompactClosed = handContour.compactness > 0.6 && handContour.openness < 0.5;
-    const isFewFingers = handContour.fingerCount <= 2;
+    // TERIMA KASIH: Back of hand near mouth (from your reference image)
+    const isTerimaMouth = handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8;
+    const isTerimaShape = handContour.fingerCount <= 3 && 
+                         handContour.compactness > 0.65 && 
+                         handContour.openness < 0.55;
     
-    if (isNearMouth && isCompactClosed && isFewFingers) {
-      detections.push({ gesture: 'terima kasih', confidence: 0.95, reason: `Compact closed hand (${handContour.fingerCount} fingers) near mouth` });
+    if (isTerimaMouth && isTerimaShape) {
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.96, reason: `Compact closed hand near mouth area` });
     }
     
-    // TIDAK: Single finger pointing - MUST be very tall, thin, single finger
-    const isSingleFinger = handContour.fingerCount === 1;
-    const isVeryTall = handContour.height > handContour.width * 2.5;
-    const isVeryThin = handContour.aspectRatio < 0.3;
-    const isPointing = handContour.openness > 0.85;
+    // TIDAK: Single finger pointing up (from your reference image)
+    const isTidakFinger = handContour.fingerCount === 1;
+    const isTidakShape = handContour.height > handContour.width * 2.8 && 
+                        handContour.aspectRatio < 0.25 && 
+                        handContour.openness > 0.9;
     
-    if (isSingleFinger && isVeryTall && isVeryThin && isPointing) {
-      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.06) {
-        detections.push({ gesture: 'tidak', confidence: 0.95, reason: `Single finger pointing with shake` });
+    if (isTidakFinger && isTidakShape) {
+      const baseConfidence = 0.88;
+      // Bonus for movement
+      if (movementPattern.direction === 'horizontal' && movementPattern.speed > 0.08) {
+        detections.push({ gesture: 'Tidak', confidence: 0.96, reason: `Single finger pointing with left-right shake` });
       } else {
-        detections.push({ gesture: 'tidak', confidence: 0.85, reason: `Single finger pointing (static)` });
+        detections.push({ gesture: 'Tidak', confidence: baseConfidence, reason: `Single finger pointing upward` });
       }
     }
     
@@ -574,22 +630,36 @@ export class BIMSignDetector {
     const aspectRatio = region.width / region.height;
     const compactness = region.area / (region.width * region.height);
     
-    // Ultra-specific finger counting to prevent cross-detection
-    if (aspectRatio > 3.5 && region.height > region.width * 3.0 && compactness < 0.2) {
-      return 1; // Extremely thin single finger (TIDAK only)
-    } else if (aspectRatio > 2.0 && aspectRatio < 3.0 && compactness < 0.25) {
-      return 2; // Wide horizontal spread (YA only)
-    } else if (aspectRatio < 0.7 && compactness > 0.6) {
-      return 5; // Very open, wide hand (HAI)
-    } else if (aspectRatio > 0.8 && aspectRatio < 1.2 && compactness > 0.4 && compactness < 0.65) {
-      return 4; // Moderately open palm (HAI)
-    } else if (compactness > 0.65) {
-      return 1; // Very compact = closed fist or single point (TERIMA KASIH/TIDAK)
-    } else if (compactness > 0.45) {
-      return 3; // Medium compact = back of hand (TERIMA KASIH)
-    } else {
-      return 3; // Default conservative estimate
+    // PERFECT FINGER COUNTING: Based on reference image analysis
+    
+    // TIDAK: Extremely thin single finger pointing up
+    if (aspectRatio > 4.0 && region.height > region.width * 3.5 && compactness < 0.15) {
+      return 1; // Ultra-specific for TIDAK only
     }
+    
+    // YA: Shaka sign - wide horizontal spread with 2 distinct points
+    if (aspectRatio > 2.2 && aspectRatio < 3.5 && compactness < 0.2 && region.width > region.height) {
+      return 2; // Shaka pattern only
+    }
+    
+    // HAI: Open palm - 4-5 fingers visible
+    if (aspectRatio < 0.9 && compactness > 0.5 && compactness < 0.8) {
+      if (aspectRatio < 0.6) {
+        return 5; // Very wide open hand
+      } else {
+        return 4; // Moderately open palm
+      }
+    }
+    
+    // TERIMA KASIH: Closed/compact hand
+    if (compactness > 0.7) {
+      return 1; // Very compact = closed fist near mouth
+    } else if (compactness > 0.5 && aspectRatio > 0.6 && aspectRatio < 1.4) {
+      return 3; // Back of hand pattern
+    }
+    
+    // Conservative fallback
+    return 3;
   }
   
   // Calculate how spread out the hand is
@@ -640,13 +710,13 @@ export class BIMSignDetector {
     const avgDy = totalDy / (recent.length - 1);
     const speed = Math.sqrt(avgDx * avgDx + avgDy * avgDy) / 100; // Normalize speed
     
-    // Movement detection optimized for TIDAK left-right shake
+    // PERFECT MOVEMENT DETECTION: Optimized for TIDAK shake pattern
     let direction = 'none';
-    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 3) {
-      direction = 'horizontal';
-    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 3) {
+    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 4) {
+      direction = 'horizontal'; // Clear left-right movement for TIDAK
+    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 4) {
       direction = 'vertical';
-    } else if (speed > 0.025) {
+    } else if (speed > 0.03) {
       direction = 'depth';
     }
     
