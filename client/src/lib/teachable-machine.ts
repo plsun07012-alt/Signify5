@@ -129,11 +129,12 @@ export class TeachableMachineModel {
       console.log('🎯 CUSTOM model: No confident predictions found');
       return [];
     } catch (error) {
-      console.error('ML Prediction failed - Model might be incompatible with current TensorFlow version');
-      console.error('Error type:', typeof error);
-      console.error('Error:', error);
+      console.error('🎯 CUSTOM ML Prediction failed:', error);
+      console.error('Error details:', JSON.stringify(error));
       console.error('TensorFlow backend:', tf.getBackend());
-      console.error('Will rely on computer vision detection');
+      console.error('Model loaded state:', !!this.model);
+      console.error('Metadata loaded state:', !!this.metadata);
+      console.error('Falling back to computer vision detection');
       return []; // Return empty array to fall back to CV
     } finally {
       // Cleanup tensors
@@ -218,9 +219,9 @@ export class BIMSignDetector {
           current.probability > prev.probability ? current : prev
         );
         
-        if (bestML.probability > 0.6) { // Higher threshold for stability
+        if (bestML.probability > 0.2) { // Lower threshold for custom model
           mlResult = bestML;
-          console.log('🤖 ML prediction:', bestML.className, 'confidence:', bestML.probability);
+          console.log('🤖 CUSTOM ML prediction:', bestML.className, 'confidence:', bestML.probability);
         }
       }
       
@@ -341,14 +342,13 @@ export class BIMSignDetector {
     // ACCURATE BIM DETECTION: Based on actual reference images from user
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread)
-    const isYaShaka = handContour.fingerCount === 2 && // Exactly 2 fingers visible
-                     handContour.aspectRatio > 1.8 && // Very wide horizontal shape
-                     handContour.spreadRatio > 0.7 && // Wide spread between fingers
-                     handContour.width > handContour.height * 1.5; // Much wider than tall
+    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread) - MORE FLEXIBLE
+    const isYaShaka = (handContour.fingerCount === 2 || handContour.fingerCount === 3) && // 2-3 fingers visible
+                     handContour.aspectRatio > 1.3 && // Wide horizontal shape
+                     handContour.spreadRatio > 0.5; // Some spread between fingers
     
     if (isYaShaka) {
-      detections.push({ gesture: 'Ya', confidence: 0.98, reason: `BIM: Thumb+pinky shaka gesture` });
+      detections.push({ gesture: 'Ya', confidence: 0.95, reason: `BIM: Shaka gesture detected` });
     }
     
     // HAI: Open palm salute at forehead level
@@ -361,14 +361,13 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Hai', confidence: 0.98, reason: `BIM: Open palm salute at forehead` });
     }
     
-    // TIDAK: Single finger pointing upward  
-    const isTidakPointing = handContour.fingerCount === 1 && // Only 1 finger visible
-                           handContour.height > handContour.width * 2.5 && // Very tall shape
-                           handContour.aspectRatio < 0.3 && // Very narrow
-                           handContour.openness > 0.9; // Thin pointing finger
+    // TIDAK: Single finger pointing upward - MORE FLEXIBLE
+    const isTidakPointing = (handContour.fingerCount === 1 || handContour.fingerCount === 2) && // 1-2 fingers visible
+                           handContour.height > handContour.width * 1.5 && // Tall shape
+                           handContour.aspectRatio < 0.7; // Narrow pointing gesture
     
     if (isTidakPointing) {
-      detections.push({ gesture: 'Tidak', confidence: 0.98, reason: `BIM: Single finger pointing upward` });
+      detections.push({ gesture: 'Tidak', confidence: 0.95, reason: `BIM: Pointing gesture detected` });
     }
     
     // TERIMA KASIH: Open palm near mouth/chin area
@@ -381,26 +380,28 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Terima Kasih', confidence: 0.98, reason: `BIM: Open palm near mouth area` });
     }
     
-    // PRECISE FALLBACK: Only for very specific BIM patterns
+    // FALLBACK DETECTION: More inclusive patterns for all gestures
     if (detections.length === 0) {
-      // Relaxed YA detection - for partial shaka visibility
-      if (handContour.fingerCount === 2 && handContour.aspectRatio > 1.5) {
-        detections.push({ gesture: 'Ya', confidence: 0.85, reason: 'BIM: Likely shaka gesture (relaxed)' });
+      // YA detection - horizontal wide gesture
+      if ((handContour.fingerCount >= 2 && handContour.aspectRatio > 1.2) || 
+          (handContour.width > handContour.height && handContour.spreadRatio > 0.4)) {
+        detections.push({ gesture: 'Ya', confidence: 0.75, reason: 'BIM: Wide horizontal gesture (likely Ya)' });
       }
       
-      // Relaxed HAI detection - for partial palm at forehead
-      else if (handContour.centerY < height * 0.6 && handContour.fingerCount >= 3 && handContour.openness > 0.6) {
-        detections.push({ gesture: 'Hai', confidence: 0.85, reason: 'BIM: Likely forehead salute (relaxed)' });
+      // TIDAK detection - tall narrow gesture  
+      else if ((handContour.fingerCount <= 2 && handContour.height > handContour.width * 1.2) || 
+               (handContour.aspectRatio < 0.8 && handContour.height > 20)) {
+        detections.push({ gesture: 'Tidak', confidence: 0.75, reason: 'BIM: Tall pointing gesture (likely Tidak)' });
       }
       
-      // Relaxed TIDAK detection - for any pointing gesture
-      else if (handContour.fingerCount === 1 && handContour.height > handContour.width * 2.0) {
-        detections.push({ gesture: 'Tidak', confidence: 0.85, reason: 'BIM: Likely pointing finger (relaxed)' });
+      // HAI detection - upper area gesture
+      else if (handContour.centerY < height * 0.6 && handContour.fingerCount >= 3 && handContour.openness > 0.5) {
+        detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'BIM: Upper area palm (likely Hai)' });
       }
       
-      // Relaxed TERIMA KASIH detection - for palm near mouth
-      else if (handContour.centerY > height * 0.5 && handContour.fingerCount >= 3 && handContour.openness > 0.6) {
-        detections.push({ gesture: 'Terima Kasih', confidence: 0.85, reason: 'BIM: Likely palm near mouth (relaxed)' });
+      // TERIMA KASIH detection - middle/lower area gesture
+      else if (handContour.centerY > height * 0.4 && handContour.fingerCount >= 3 && handContour.openness > 0.5) {
+        detections.push({ gesture: 'Terima Kasih', confidence: 0.75, reason: 'BIM: Middle area palm (likely Terima Kasih)' });
       }
     }
     
