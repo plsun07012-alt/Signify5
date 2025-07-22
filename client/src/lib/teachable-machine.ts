@@ -3,7 +3,7 @@ import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model
 // Supports basic words: "hai", "terima kasih", "ya", "tidak"
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/KXEAxbBZo/';
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/Iz41KV5uh/';
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
@@ -102,20 +102,24 @@ export class TeachableMachineModel {
         return [];
       }
       
-      // FAST PREDICTION DATA EXTRACTION
+      // Try different ways to extract data
       let predictionData: Float32Array | Int32Array | Uint8Array;
       
       try {
-        // Use sync method first for speed
-        predictionData = predictions.dataSync();
-        console.log('Fast sync prediction data:', Array.from(predictionData).slice(0, 4));
-      } catch (syncError) {
-        console.log('Sync failed, trying async method...');
+        predictionData = await predictions.data();
+        console.log('Prediction data length:', predictionData.length);
+        console.log('Raw prediction data:', Array.from(predictionData));
+      } catch (dataError) {
+        console.error('Error getting prediction data:', dataError);
+        
+        // Try alternative method
         try {
-          predictionData = await predictions.data();
-          console.log('Async prediction data:', Array.from(predictionData).slice(0, 4));
-        } catch (dataError) {
-          console.error('Both prediction methods failed:', { syncError, dataError });
+          const syncData = predictions.dataSync();
+          predictionData = syncData;
+          console.log('Sync prediction data length:', predictionData.length);
+          console.log('Sync raw prediction data:', Array.from(predictionData));
+        } catch (syncError) {
+          console.error('Error getting sync prediction data:', syncError);
           return [];
         }
       }
@@ -136,34 +140,37 @@ export class TeachableMachineModel {
         probability: Number(probability.toFixed(4))
       }));
 
-      console.log('Raw results:', results.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
+      console.log('Raw results before filtering:', results);
+      console.log('Labels length:', this.metadata.labels.length);
+      console.log('Prediction data length:', predictionData.length);
 
-      // STABLE FILTERING: Higher thresholds for consistency
+      // Sort by probability and filter out very low confidence predictions
       const filteredResults = results
-        .filter(result => result.probability > 0.6) // Higher threshold for stability
+        .filter(result => result.probability > 0.3) // Higher threshold since ML model is working
         .sort((a, b) => b.probability - a.probability);
       
-      console.log('Filtered results:', filteredResults.map(r => `${r.className}: ${r.probability.toFixed(3)}`).join(', '));
+      console.log('Filtered prediction results:', filteredResults);
       
-      // Only return confident predictions
+      // For debugging, also show the top result regardless of confidence
       if (results.length > 0) {
         const topResult = results.sort((a, b) => b.probability - a.probability)[0];
-        console.log('Top ML prediction:', topResult.className, topResult.probability.toFixed(3));
+        console.log('Top prediction (regardless of threshold):', topResult);
         
-        // Only return if confidence is high enough
-        if (topResult.probability > 0.5) {
+        // Since ML model is working, use stricter confidence for real predictions
+        if (filteredResults.length === 0 && topResult.probability > 0.25) {
+          console.log('Medium confidence ML prediction');
           return [topResult];
         }
       }
       
       return filteredResults;
     } catch (error) {
-      console.error('ML Prediction failed - Model might be incompatible with current TensorFlow version');
-      console.error('Error type:', typeof error);
-      console.error('Error:', error);
-      console.error('TensorFlow backend:', tf.getBackend());
-      console.error('Will rely on computer vision detection');
-      return []; // Return empty array to fall back to CV
+      console.error('Prediction error:', error);
+      console.error('Error details:', error);
+      console.error('TensorFlow backend status:', tf.getBackend());
+      console.error('Model state:', !!this.model);
+      console.error('Metadata state:', !!this.metadata);
+      return []; // Return empty array instead of throwing
     } finally {
       // Ensure tensors are properly disposed to prevent memory leaks
       if (tensor) tensor.dispose();
@@ -191,7 +198,6 @@ export class BIMSignDetector {
   private mlModelFailures: number = 0;
   private useSimpleDetection: boolean = false;
   private demoCounter: number = 0;
-  private previousFingerPositions: number[] = [];
   
   // Simple demo detection system with realistic BIM signs
   private simpleCounter: number = 0;
@@ -225,74 +231,24 @@ export class BIMSignDetector {
   }
 
   async detectSign(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number } | null> {
-    if (!this.teachableModel.isLoaded()) {
-      console.log('Model not loaded, skipping detection');
-      return null;
-    }
-
-    try {
-      console.log('🎯 PERFECT DETECTION: Combining ML + Computer Vision');
-      
-      // Get computer vision analysis for detailed hand shape data
-      const cvResult = this.tryResponsiveGestureDetection(imageElement);
-      
-      // Get ML model prediction
+    // Try ML model first, then fall back to responsive gesture detection
+    if (this.teachableModel.isLoaded()) {
       console.log('Model is loaded, attempting ML detection...');
-      const mlPredictions = await this.teachableModel.predict(imageElement);
       
-      let mlResult: { className: string; probability: number } | null = null;
-      if (mlPredictions && mlPredictions.length > 0) {
-        const bestML = mlPredictions.reduce((prev, current) => 
-          current.probability > prev.probability ? current : prev
-        );
-        
-        if (bestML.probability > 0.6) { // Higher threshold for stability
-          mlResult = bestML;
-          console.log('🤖 ML prediction:', bestML.className, 'confidence:', bestML.probability);
+      try {
+        const result = await this.tryMLDetection(imageElement);
+        if (result) {
+          console.log('ML detection successful:', result);
+          return result;
         }
+      } catch (error) {
+        console.error('ML detection error:', error);
+        this.mlModelFailures++;
       }
-      
-      // PERFECT DETECTION: Combine both approaches
-      if (mlResult && cvResult) {
-        // Both systems detected something - check for agreement
-        const mlGesture = mlResult.className.toLowerCase();
-        const cvGesture = cvResult.className.toLowerCase();
-        
-        if (mlGesture === cvGesture) {
-          console.log('🎯 PERFECT MATCH: Both ML and CV agree on', mlGesture);
-          return {
-            className: mlResult.className,
-            probability: Math.min(0.99, mlResult.probability + 0.15) // High confidence for agreement
-          };
-        }
-        
-        // Disagreement - use confidence to decide
-        if (mlResult.probability > cvResult.probability) {
-          console.log('📊 Using ML result (higher confidence):', mlResult.className);
-          return mlResult;
-        } else {
-          console.log('🔍 Using CV result (higher confidence):', cvResult.className);
-          return cvResult;
-        }
-      }
-      
-      // Only one system detected something
-      if (mlResult) {
-        console.log('🤖 ML-only detection:', mlResult.className);
-        return mlResult;
-      }
-      
-      if (cvResult) {
-        console.log('👁️ CV-only detection:', cvResult.className);
-        return cvResult;
-      }
-      
-      return null;
-    } catch (error) {
-      console.error('Perfect detection error:', error);
-      this.mlModelFailures++;
-      return null;
     }
+    
+    // Use responsive gesture detection as fallback
+    return this.tryResponsiveGestureDetection(imageElement);
   }
 
   private simpleDetection(): { className: string; probability: number } | null {
@@ -305,459 +261,134 @@ export class BIMSignDetector {
       return null;
     }
 
-    // Advanced hand shape detection based on actual BIM gesture analysis
+    // Simple brightness and movement detection based on camera feed
     const canvas = document.createElement('canvas');
     const ctx = canvas.getContext('2d');
     if (!ctx) return null;
 
-    canvas.width = 320;
-    canvas.height = 240;
-    ctx.drawImage(imageElement, 0, 0, 320, 240);
+    canvas.width = 160;
+    canvas.height = 120;
+    ctx.drawImage(imageElement, 0, 0, 160, 120);
 
-    const imageData = ctx.getImageData(0, 0, 320, 240);
+    const imageData = ctx.getImageData(0, 0, 160, 120);
     const pixels = imageData.data;
     
-    console.log('🤚 ANALYZING HAND SHAPES FOR BIM GESTURES...');
+    // Calculate brightness in key regions
+    const centerBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 40, 100, 80);
+    const leftBrightness = this.calculateRegionBrightness(pixels, 160, 120, 20, 40, 60, 80);
+    const rightBrightness = this.calculateRegionBrightness(pixels, 160, 120, 100, 40, 140, 80);
+    const topBrightness = this.calculateRegionBrightness(pixels, 160, 120, 60, 20, 100, 40);
     
-    // Detect specific hand shapes and finger positions
-    const handShapeAnalysis = this.analyzeHandShapes(pixels, 320, 240);
+    // Hand movement detection - much more sensitive to detect any gesture
+    const hasMovement = centerBrightness > 0.15 || leftBrightness > 0.15 || rightBrightness > 0.15 || topBrightness > 0.15;
     
-    if (handShapeAnalysis.detectedGesture) {
-      console.log('✅ Hand shape detected:', handShapeAnalysis.detectedGesture);
+    if (hasMovement) {
+      console.log('Hand movement detected, brightness:', { 
+        centerBrightness: centerBrightness.toFixed(2), 
+        leftBrightness: leftBrightness.toFixed(2), 
+        rightBrightness: rightBrightness.toFixed(2), 
+        topBrightness: topBrightness.toFixed(2) 
+      });
       
-      // Track movement patterns for TIDAK (pointing finger moving left-right)
-      if (handShapeAnalysis.detectedGesture === 'tidak') {
-        const movementPattern = this.detectPointingMovement(pixels, 320, 240);
-        if (movementPattern.isMovingLeftRight) {
-          console.log('☝️ TIDAK: Pointing finger with left-right movement confirmed');
+      // Simple gesture classification based on brightness patterns
+      let detectedGesture = 'hai'; // default
+      let confidence = 0.6;
+      
+      // Enhanced pattern-based gesture detection for better accuracy
+      const topToCenter = topBrightness / Math.max(centerBrightness, 0.1);
+      const leftToRight = leftBrightness / Math.max(rightBrightness, 0.1);
+      const leftRightDiff = Math.abs(leftBrightness - rightBrightness);
+      const totalBrightness = centerBrightness + leftBrightness + rightBrightness + topBrightness;
+      
+      const gestureMetrics = {
+        center: parseFloat(centerBrightness.toFixed(2)),
+        left: parseFloat(leftBrightness.toFixed(2)),
+        right: parseFloat(rightBrightness.toFixed(2)),
+        top: parseFloat(topBrightness.toFixed(2)),
+        topToCenter: parseFloat(topToCenter.toFixed(2)),
+        leftToRight: parseFloat(leftToRight.toFixed(2)),
+        leftRightDiff: parseFloat(leftRightDiff.toFixed(2)),
+        totalBrightness: parseFloat(totalBrightness.toFixed(2))
+      };
+      
+      console.log('🔍 GESTURE METRICS:', gestureMetrics);
+      
+      // Only proceed if there's minimal hand presence - much more lenient
+      if (totalBrightness < 0.8) {
+        console.log('Insufficient hand presence for accurate detection');
+        return null;
+      }
+      
+      // Completely recalibrated pattern detection based on actual BIM gestures
+      
+      // Improved gesture detection with clear priority and stronger differentiation
+      
+      // Equal priority patterns - no gesture prioritized over others
+      
+      // HAI - Raised hand (distinctive high top brightness)
+      if (topBrightness > 0.4 && topToCenter > 1.3 && totalBrightness > 1.2) {
+        detectedGesture = 'hai';
+        confidence = 0.8;
+        console.log('✋ DETECTED: HAI (raised hand high)', gestureMetrics);
+      }
+      // YA - Side gesture (distinctive lateral imbalance)
+      else if (leftRightDiff > 0.12 && (rightBrightness > 0.4 || leftBrightness > 0.4) && totalBrightness > 1.1) {
+        detectedGesture = 'ya';
+        confidence = 0.8;
+        console.log('🤙 DETECTED: YA (side gesture)', gestureMetrics);
+      }
+      // TERIMA KASIH - Center-focused hand (balanced center brightness)
+      else if (centerBrightness > 0.35 && topBrightness < 0.4 && leftRightDiff < 0.08 && totalBrightness > 1.1 && topToCenter < 1.1) {
+        detectedGesture = 'terima kasih';
+        confidence = 0.8;
+        console.log('🙏 DETECTED: TERIMA KASIH (center hand near mouth)', gestureMetrics);
+      }
+      // TIDAK - Vertical pointing (moderate range)
+      else if (topBrightness > 0.3 && topBrightness < 0.45 && topToCenter > 0.7 && topToCenter < 1.2 && leftRightDiff < 0.08 && centerBrightness > 0.25) {
+        detectedGesture = 'tidak';
+        confidence = 0.8;
+        console.log('☝️ DETECTED: TIDAK (vertical pointing)', gestureMetrics);
+      }
+      else {
+        console.log('❌ No gesture pattern matched. Current metrics:', gestureMetrics);
+        console.log('🎯 EQUAL PRIORITY CALIBRATION GUIDE:');
+        console.log('   • HAI: Raise hand very high (need top > 0.4, topToCenter > 1.3)');
+        console.log('   • YA: Clear side gesture (need left/right difference > 0.12, side > 0.4)');
+        console.log('   • TERIMA KASIH: Hand near mouth (need center > 0.35, top < 0.4, topToCenter < 1.1)');
+        console.log('   • TIDAK: Point up (need top 0.3-0.45, topToCenter 0.7-1.2, center > 0.25)');
+        return null;
+      }
+      
+      // Add stability checking but reset faster for gesture changes
+      if (this.lastDetection === detectedGesture) {
+        const count = (this.detectionCount.get(detectedGesture) || 0) + 1;
+        this.detectionCount.set(detectedGesture, count);
+        
+        if (count >= 3) { // Require 3 frames for internal stability
+          console.log('✅ Stable gesture confirmed:', detectedGesture);
           return {
-            className: 'tidak',
-            probability: 0.95
+            className: detectedGesture,
+            probability: Math.min(confidence + (count * 0.05), 0.9)
           };
         }
+      } else {
+        // New gesture detected - reset immediately and log transition
+        if (this.lastDetection) {
+          console.log(`🔄 Gesture changed: ${this.lastDetection} → ${detectedGesture}`);
+        }
+        this.detectionCount.clear();
+        this.detectionCount.set(detectedGesture, 1);
+        this.lastDetection = detectedGesture;
+        console.log('🆕 New gesture pattern detected:', detectedGesture);
       }
-      
-      // For other gestures, return immediately when hand shape is detected
-      return {
-        className: handShapeAnalysis.detectedGesture,
-        probability: handShapeAnalysis.confidence
-      };
+    } else {
+      // Reset immediately when no movement to prevent stuck detection
+      this.lastDetection = null;
+      this.detectionCount.clear();
+      console.log('🚫 No movement detected - clearing detection state');
     }
     
-    console.log('❌ No specific hand shape detected');
     return null;
-  }
-
-  // Movement tracking for gestures
-  private handPositionHistory: { x: number; y: number; timestamp: number }[] = [];
-  private handShapeHistory: { width: number; height: number; compactness: number; timestamp: number }[] = [];
-
-  private analyzeHandShapes(pixels: Uint8ClampedArray, width: number, height: number): { detectedGesture: string | null; confidence: number } {
-    console.log('🔍 Starting movement-based gesture analysis...');
-    
-    // Get hand contour and movement patterns
-    const handContour = this.getHandContour(pixels, width, height);
-    const movementPattern = this.analyzeMovementPattern(handContour);
-    
-    console.log(`📍 Hand position: (${Math.round(handContour.centerX)}, ${Math.round(handContour.centerY)})`);
-    console.log(`📏 Hand size: ${handContour.width}x${handContour.height}, fingers: ${handContour.fingerCount}`);
-    console.log(`🔄 Movement: ${movementPattern.direction}, speed: ${movementPattern.speed.toFixed(2)}`);
-    console.log(`📊 Shape: aspect=${handContour.aspectRatio.toFixed(2)}, spread=${handContour.spreadRatio.toFixed(2)}, openness=${handContour.openness.toFixed(2)}`);
-    console.log(`🎯 Position: Y=${Math.round(handContour.centerY)} | Forehead<${Math.round(height * 0.5)} | Mouth(${Math.round(height * 0.4)}-${Math.round(height * 0.8)})`);
-    console.log(`🔢 Detection: All gestures equal priority`);
-    
-    // ACCURATE BIM DETECTION: Based on actual reference images from user
-    const detections: { gesture: string; confidence: number; reason: string }[] = [];
-    
-    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread)
-    const isYaShaka = handContour.fingerCount === 2 && // Exactly 2 fingers visible
-                     handContour.aspectRatio > 1.8 && // Very wide horizontal shape
-                     handContour.spreadRatio > 0.7 && // Wide spread between fingers
-                     handContour.width > handContour.height * 1.5; // Much wider than tall
-    
-    if (isYaShaka) {
-      detections.push({ gesture: 'Ya', confidence: 0.98, reason: `BIM: Thumb+pinky shaka gesture` });
-    }
-    
-    // HAI: Open palm salute at forehead level
-    const isHaiForehead = handContour.centerY < height * 0.5; // Upper half (forehead)
-    const isHaiPalm = handContour.fingerCount >= 4 && // All fingers visible
-                     handContour.openness > 0.8 && // Fully open palm
-                     handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.3; // Square-ish palm
-    
-    if (isHaiForehead && isHaiPalm) {
-      detections.push({ gesture: 'Hai', confidence: 0.98, reason: `BIM: Open palm salute at forehead` });
-    }
-    
-    // TIDAK: Single finger pointing upward  
-    const isTidakPointing = handContour.fingerCount === 1 && // Only 1 finger visible
-                           handContour.height > handContour.width * 2.5 && // Very tall shape
-                           handContour.aspectRatio < 0.3 && // Very narrow
-                           handContour.openness > 0.9; // Thin pointing finger
-    
-    if (isTidakPointing) {
-      detections.push({ gesture: 'Tidak', confidence: 0.98, reason: `BIM: Single finger pointing upward` });
-    }
-    
-    // TERIMA KASIH: Open palm near mouth/chin area
-    const isTerimaPosition = handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8; // Mouth area
-    const isTerimaPalm = handContour.fingerCount >= 4 && // All fingers visible
-                        handContour.openness > 0.7 && // Open palm facing forward
-                        handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.4; // Palm shape
-    
-    if (isTerimaPosition && isTerimaPalm) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.98, reason: `BIM: Open palm near mouth area` });
-    }
-    
-    // PRECISE FALLBACK: Only for very specific BIM patterns
-    if (detections.length === 0) {
-      // Relaxed YA detection - for partial shaka visibility
-      if (handContour.fingerCount === 2 && handContour.aspectRatio > 1.5) {
-        detections.push({ gesture: 'Ya', confidence: 0.85, reason: 'BIM: Likely shaka gesture (relaxed)' });
-      }
-      
-      // Relaxed HAI detection - for partial palm at forehead
-      else if (handContour.centerY < height * 0.6 && handContour.fingerCount >= 3 && handContour.openness > 0.6) {
-        detections.push({ gesture: 'Hai', confidence: 0.85, reason: 'BIM: Likely forehead salute (relaxed)' });
-      }
-      
-      // Relaxed TIDAK detection - for any pointing gesture
-      else if (handContour.fingerCount === 1 && handContour.height > handContour.width * 2.0) {
-        detections.push({ gesture: 'Tidak', confidence: 0.85, reason: 'BIM: Likely pointing finger (relaxed)' });
-      }
-      
-      // Relaxed TERIMA KASIH detection - for palm near mouth
-      else if (handContour.centerY > height * 0.5 && handContour.fingerCount >= 3 && handContour.openness > 0.6) {
-        detections.push({ gesture: 'Terima Kasih', confidence: 0.85, reason: 'BIM: Likely palm near mouth (relaxed)' });
-      }
-    }
-    
-    // Return the highest confidence detection
-    if (detections.length > 0) {
-      const best = detections.reduce((prev, current) => 
-        current.confidence > prev.confidence ? current : prev
-      );
-      console.log(`✅ Best detection: ${best.gesture} (${best.confidence}) - ${best.reason}`);
-      if (detections.length > 1) {
-        console.log(`🔍 Other matches: ${detections.filter(d => d !== best).map(d => `${d.gesture}(${d.confidence})`).join(', ')}`);
-      }
-      return { detectedGesture: best.gesture, confidence: best.confidence };
-    }
-    
-    console.log('❌ No movement pattern matched');
-    return { detectedGesture: null, confidence: 0 };
-  }
-
-  // Get hand contour using movement detection (no color dependence)
-  private getHandContour(pixels: Uint8ClampedArray, width: number, height: number): {
-    centerX: number;
-    centerY: number;
-    width: number;
-    height: number;
-    fingerCount: number;
-    aspectRatio: number;
-    spreadRatio: number;
-    openness: number;
-    compactness: number;
-  } {
-    // Use frame difference to detect moving areas (hand)
-    const movingRegions = this.detectMovingRegions(pixels, width, height);
-    
-    if (movingRegions.length === 0) {
-      return {
-        centerX: width / 2,
-        centerY: height / 2,
-        width: 0,
-        height: 0,
-        fingerCount: 0,
-        aspectRatio: 1,
-        spreadRatio: 0,
-        openness: 0,
-        compactness: 0
-      };
-    }
-    
-    // Find largest moving region (likely the hand)
-    const handRegion = movingRegions.reduce((largest, region) => 
-      region.area > largest.area ? region : largest
-    );
-    
-    // Analyze hand shape characteristics
-    const fingerCount = this.countFingersInRegion(handRegion);
-    const aspectRatio = handRegion.width / handRegion.height;
-    const spreadRatio = this.calculateSpreadRatio(handRegion);
-    const openness = this.calculateOpenness(handRegion);
-    const compactness = handRegion.area / (handRegion.width * handRegion.height);
-    
-    return {
-      centerX: handRegion.centerX,
-      centerY: handRegion.centerY,
-      width: handRegion.width,
-      height: handRegion.height,
-      fingerCount,
-      aspectRatio,
-      spreadRatio,
-      openness,
-      compactness
-    };
-  }
-
-  // Detect moving regions in the frame (hand movement)
-  private lastFrameData: Uint8ClampedArray | null = null;
-  
-  private detectMovingRegions(pixels: Uint8ClampedArray, width: number, height: number): {
-    centerX: number;
-    centerY: number;
-    width: number;
-    height: number;
-    area: number;
-  }[] {
-    // Convert current frame to grayscale
-    const currentGray = new Uint8ClampedArray(width * height);
-    for (let i = 0; i < width * height; i++) {
-      const pixelIndex = i * 4;
-      currentGray[i] = (pixels[pixelIndex] + pixels[pixelIndex + 1] + pixels[pixelIndex + 2]) / 3;
-    }
-    
-    if (!this.lastFrameData) {
-      this.lastFrameData = currentGray.slice();
-      return [];
-    }
-    
-    // Find differences between frames (more sensitive threshold)
-    const diff = new Uint8ClampedArray(width * height);
-    for (let i = 0; i < width * height; i++) {
-      const diffValue = Math.abs(currentGray[i] - this.lastFrameData[i]);
-      diff[i] = diffValue > 8 ? 255 : 0; // Lower threshold for more sensitive movement detection
-    }
-    
-    this.lastFrameData = currentGray.slice();
-    
-    // Find connected components (moving regions)
-    const regions = this.findConnectedComponents(diff, width, height);
-    
-    return regions.filter(region => region.area > 50); // Lower threshold for smaller movements
-  }
-
-  // Find connected components in binary image
-  private findConnectedComponents(binary: Uint8ClampedArray, width: number, height: number): {
-    centerX: number;
-    centerY: number;
-    width: number;
-    height: number;
-    area: number;
-  }[] {
-    const visited = new Array(width * height).fill(false);
-    const regions: { centerX: number; centerY: number; width: number; height: number; area: number }[] = [];
-    
-    for (let y = 0; y < height; y++) {
-      for (let x = 0; x < width; x++) {
-        const index = y * width + x;
-        if (binary[index] === 255 && !visited[index]) {
-          const region = this.floodFill(binary, visited, width, height, x, y);
-          if (region.area > 0) {
-            regions.push(region);
-          }
-        }
-      }
-    }
-    
-    return regions;
-  }
-
-  // Flood fill to find connected region
-  private floodFill(binary: Uint8ClampedArray, visited: boolean[], width: number, height: number, startX: number, startY: number): {
-    centerX: number;
-    centerY: number;
-    width: number;
-    height: number;
-    area: number;
-  } {
-    const stack = [{ x: startX, y: startY }];
-    const points: { x: number; y: number }[] = [];
-    
-    let minX = startX, maxX = startX, minY = startY, maxY = startY;
-    
-    while (stack.length > 0) {
-      const { x, y } = stack.pop()!;
-      const index = y * width + x;
-      
-      if (x < 0 || x >= width || y < 0 || y >= height || visited[index] || binary[index] !== 255) {
-        continue;
-      }
-      
-      visited[index] = true;
-      points.push({ x, y });
-      
-      minX = Math.min(minX, x);
-      maxX = Math.max(maxX, x);
-      minY = Math.min(minY, y);
-      maxY = Math.max(maxY, y);
-      
-      // Add neighbors
-      stack.push({ x: x + 1, y }, { x: x - 1, y }, { x, y: y + 1 }, { x, y: y - 1 });
-    }
-    
-    return {
-      centerX: (minX + maxX) / 2,
-      centerY: (minY + maxY) / 2,
-      width: maxX - minX,
-      height: maxY - minY,
-      area: points.length
-    };
-  }
-
-  private detectPointingMovement(pixels: Uint8ClampedArray, width: number, height: number): { isMovingLeftRight: boolean } {
-    // Track horizontal movement of pointing finger
-    const currentFingerPosition = this.getFingerPosition(pixels, width, height);
-    
-    if (!this.previousFingerPositions) {
-      this.previousFingerPositions = [];
-    }
-    
-    this.previousFingerPositions.push(currentFingerPosition);
-    
-    // Keep only last 5 positions
-    if (this.previousFingerPositions.length > 5) {
-      this.previousFingerPositions.shift();
-    }
-    
-    // Detect left-right movement pattern
-    if (this.previousFingerPositions.length >= 3) {
-      const horizontalMovement = this.calculateHorizontalMovement(this.previousFingerPositions);
-      if (horizontalMovement > 0.1) {
-        console.log('Left-right pointing movement detected');
-        return { isMovingLeftRight: true };
-      }
-    }
-    
-    return { isMovingLeftRight: false };
-  }
-
-  // Count fingers in a region based on shape analysis
-  private countFingersInRegion(region: { centerX: number; centerY: number; width: number; height: number; area: number }): number {
-    const aspectRatio = region.width / region.height;
-    const compactness = region.area / (region.width * region.height);
-    
-    // ACCURATE BIM FINGER COUNTING: Based on user's reference images
-    
-    // TIDAK: Single pointing finger - very strict criteria
-    if (aspectRatio > 3.0 && region.height > region.width * 3.0 && compactness < 0.2) {
-      return 1; // Single pointing finger only
-    }
-    
-    // YA: Shaka (thumb + pinky) - horizontal spread pattern
-    if (aspectRatio > 2.5 && aspectRatio < 4.0 && compactness < 0.25 && region.width > region.height * 1.8) {
-      return 2; // Exactly thumb + pinky
-    }
-    
-    // HAI: Open palm salute - all fingers visible
-    if (aspectRatio > 0.7 && aspectRatio < 1.4 && compactness > 0.4 && region.area > 1200) {
-      return 5; // Full open palm at forehead
-    }
-    
-    // TERIMA KASIH: Open palm near mouth - all fingers visible  
-    if (aspectRatio > 0.6 && aspectRatio < 1.3 && compactness > 0.3 && region.area > 800) {
-      return 4; // Open palm near mouth
-    }
-    
-    // Conservative fallback
-    return 3;
-  }
-  
-  // Calculate how spread out the hand is
-  private calculateSpreadRatio(region: { centerX: number; centerY: number; width: number; height: number; area: number }): number {
-    return region.width / (region.width + region.height);
-  }
-  
-  // Calculate how open the hand is
-  private calculateOpenness(region: { centerX: number; centerY: number; width: number; height: number; area: number }): number {
-    const compactness = region.area / (region.width * region.height);
-    return 1 - compactness; // More area = more open
-  }
-
-  // Analyze movement patterns over time
-  private analyzeMovementPattern(handContour: { centerX: number; centerY: number; width: number; height: number }): {
-    direction: string;
-    speed: number;
-  } {
-    const now = Date.now();
-    this.handPositionHistory.push({
-      x: handContour.centerX,
-      y: handContour.centerY,
-      timestamp: now
-    });
-    
-    // Keep only recent positions (last 500ms)
-    this.handPositionHistory = this.handPositionHistory.filter(pos => now - pos.timestamp < 500);
-    
-    if (this.handPositionHistory.length < 3) {
-      return { direction: 'none', speed: 0 };
-    }
-    
-    // Calculate movement direction and speed
-    const recent = this.handPositionHistory.slice(-5);
-    let totalDx = 0, totalDy = 0, totalTime = 0;
-    
-    for (let i = 1; i < recent.length; i++) {
-      const dx = recent[i].x - recent[i-1].x;
-      const dy = recent[i].y - recent[i-1].y;
-      const dt = recent[i].timestamp - recent[i-1].timestamp;
-      
-      totalDx += dx;
-      totalDy += dy;
-      totalTime += dt;
-    }
-    
-    const avgDx = totalDx / (recent.length - 1);
-    const avgDy = totalDy / (recent.length - 1);
-    const speed = Math.sqrt(avgDx * avgDx + avgDy * avgDy) / 100; // Normalize speed
-    
-    // PERFECT MOVEMENT DETECTION: Optimized for TIDAK shake pattern
-    let direction = 'none';
-    if (Math.abs(avgDx) > Math.abs(avgDy) && Math.abs(avgDx) > 4) {
-      direction = 'horizontal'; // Clear left-right movement for TIDAK
-    } else if (Math.abs(avgDy) > Math.abs(avgDx) && Math.abs(avgDy) > 4) {
-      direction = 'vertical';
-    } else if (speed > 0.03) {
-      direction = 'depth';
-    }
-    
-    return { direction, speed };
-  }
-
-  private getFingerPosition(pixels: Uint8ClampedArray, width: number, height: number): number {
-    // Get horizontal position of pointing finger using hand pixels
-    let weightedSum = 0;
-    let totalPixels = 0;
-    
-    for (let y = Math.floor(height * 0.2); y < Math.floor(height * 0.5); y++) {
-      for (let x = 0; x < width; x++) {
-        const i = (y * width + x) * 4;
-        const r = pixels[i];
-        const g = pixels[i + 1];
-        const b = pixels[i + 2];
-        
-        // Hand/skin detection
-        if (r > 80 && g > 50 && b > 30 && r > b && g > b * 0.8) {
-          weightedSum += x;
-          totalPixels++;
-        }
-      }
-    }
-    
-    return totalPixels > 0 ? weightedSum / totalPixels / width : 0.5;
-  }
-
-  private calculateHorizontalMovement(positions: number[]): number {
-    if (positions.length < 3) return 0;
-    
-    let totalMovement = 0;
-    for (let i = 1; i < positions.length; i++) {
-      totalMovement += Math.abs(positions[i] - positions[i - 1]);
-    }
-    
-    return totalMovement / (positions.length - 1);
   }
 
   private calculateRegionBrightness(pixels: Uint8ClampedArray, width: number, height: number, x1: number, y1: number, x2: number, y2: number): number {
@@ -915,7 +546,6 @@ export class BIMSignDetector {
     this.lastDetection = null;
     this.detectionCount.clear();
     this.patternDetector.reset();
-    this.previousFingerPositions = [];
   }
 
   getModelHealth(): { mlFailures: number; usingFallback: boolean } {

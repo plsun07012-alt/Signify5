@@ -24,9 +24,9 @@ export function useStableDetection() {
         console.log('New gesture detected, count reset to 1:', detection.gesture);
       }
 
-      // CONFIDENT DETECTION: Require 2 consecutive detections with high confidence
-      if (consecutiveCountRef.current >= 2 && detection.confidence > 0.85) {
-        console.log('STABLE detection achieved for:', detection.gesture);
+      // Require 1 consecutive detection for immediate response
+      if (consecutiveCountRef.current >= 1) {
+        console.log('Stable detection achieved for:', detection.gesture);
         setStableDetection(detection);
         
         // Clear any existing timeout
@@ -34,13 +34,13 @@ export function useStableDetection() {
           clearTimeout(detectionTimeoutRef.current);
         }
 
-        // Keep the detection visible for 4 seconds
+        // Keep the detection visible for 3 seconds, then clear
         detectionTimeoutRef.current = setTimeout(() => {
           console.log('Clearing stable detection after timeout');
           setStableDetection(null);
           consecutiveCountRef.current = 0;
           lastGestureRef.current = '';
-        }, 4000);
+        }, 3000);
       }
     } else {
       // When no detection, gradually reduce counter
