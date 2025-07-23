@@ -342,23 +342,25 @@ export class BIMSignDetector {
     // ACCURATE BIM DETECTION: Based on actual reference images from user
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread) - MORE FLEXIBLE
-    const isYaShaka = (handContour.fingerCount === 2 || handContour.fingerCount === 3) && // 2-3 fingers visible
-                     handContour.aspectRatio > 1.3 && // Wide horizontal shape
-                     handContour.spreadRatio > 0.5; // Some spread between fingers
+    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread) - VERY FLEXIBLE
+    const isYaShaka = (handContour.fingerCount >= 2 && handContour.fingerCount <= 4) && // 2-4 fingers visible
+                     handContour.aspectRatio > 1.1 && // Wide horizontal shape (more flexible)
+                     handContour.spreadRatio > 0.3; // Some spread between fingers (more flexible)
     
     if (isYaShaka) {
       detections.push({ gesture: 'Ya', confidence: 0.90, reason: `BIM: Shaka gesture detected` });
+      console.log('✅ YA PRIMARY detection triggered!');
     }
     
-    // HAI: Open palm salute at forehead level
-    const isHaiForehead = handContour.centerY < height * 0.5; // Upper half (forehead)
-    const isHaiPalm = handContour.fingerCount >= 4 && // All fingers visible
-                     handContour.openness > 0.8 && // Fully open palm
-                     handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.3; // Square-ish palm
+    // HAI: Open palm salute at forehead level - MORE FLEXIBLE
+    const isHaiForehead = handContour.centerY < height * 0.6; // Upper area (more flexible)
+    const isHaiPalm = handContour.fingerCount >= 3 && // 3+ fingers visible (more flexible)
+                     handContour.openness > 0.5 && // Open palm (more flexible)
+                     handContour.aspectRatio > 0.5 && handContour.aspectRatio < 1.8; // More flexible palm shape
     
     if (isHaiForehead && isHaiPalm) {
       detections.push({ gesture: 'Hai', confidence: 0.90, reason: `BIM: Open palm salute at forehead` });
+      console.log('✅ HAI PRIMARY detection triggered!');
     }
     
     // TIDAK: Index finger pointing upward - Make more flexible
@@ -381,11 +383,7 @@ export class BIMSignDetector {
     const isTerimaPosition = handContour.centerY > height * 0.3 && handContour.centerY < height * 0.9; // Very broad area
     const isTerimaGeneral = handContour.aspectRatio > 0.3 && handContour.aspectRatio < 3.0; // Any reasonable hand shape
     
-    // Debug TERIMA KASIH detection
-    console.log(`🤚 TERIMA KASIH DEBUG: Position=${handContour.centerY}/${height} (${(handContour.centerY/height*100).toFixed(0)}%), Fingers=${handContour.fingerCount}, Openness=${handContour.openness.toFixed(2)}, Aspect=${handContour.aspectRatio.toFixed(2)}`);
-    console.log(`🤚 Position check: ${handContour.centerY > height * 0.3} && ${handContour.centerY < height * 0.9}`);
-    console.log(`🤚 General check: ${handContour.aspectRatio > 0.3 && handContour.aspectRatio < 3.0}`);
-    console.log(`🤚 Other detections so far: ${detections.length}`);
+
     
     // Only detect TERIMA KASIH if no other primary gesture was detected
     if (isTerimaPosition && isTerimaGeneral && detections.length === 0) {
