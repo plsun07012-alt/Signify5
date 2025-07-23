@@ -361,10 +361,10 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Hai', confidence: 0.90, reason: `BIM: Open palm salute at forehead` });
     }
     
-    // TIDAK: Index finger pointing upward with movement
-    const isTidakPointing = (handContour.fingerCount === 1 || handContour.fingerCount === 2) && // 1-2 fingers visible
-                           handContour.height > handContour.width * 1.5 && // Tall shape
-                           handContour.aspectRatio < 0.7; // Narrow pointing gesture
+    // TIDAK: Index finger pointing upward - Make more flexible
+    const isTidakPointing = (handContour.fingerCount >= 1 && handContour.fingerCount <= 3) && // 1-3 fingers visible
+                           handContour.height > handContour.width * 1.2 && // Tall shape (less strict)
+                           handContour.aspectRatio < 0.8; // Narrow pointing gesture (more flexible)
     
     // Check for movement pattern for TIDAK (pointing finger moving)
     const tidakMovement = this.detectPointingMovement(pixels, width, height);
@@ -374,21 +374,22 @@ export class BIMSignDetector {
       const confidence = hasMovement ? 0.92 : 0.90; // Equal confidence with others
       const reason = hasMovement ? `BIM: Moving pointing finger` : `BIM: Pointing gesture detected`;
       detections.push({ gesture: 'Tidak', confidence, reason });
+      console.log('✅ TIDAK PRIMARY detection triggered!');
     }
     
-    // TERIMA KASIH: BACK of hand near mouth/chin area (NO PALM VISIBLE) - EQUAL PRIORITY
-    const isTerimaPosition = handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8; // Broader mouth area
-    const isTerimaBackHand = handContour.fingerCount <= 3 && // 0-3 fingers visible (back of hand)
-                            handContour.openness < 0.6 && // Less open than palm (not fully open)
-                            handContour.aspectRatio > 0.5 && handContour.aspectRatio < 2.0; // Flexible hand shape
+    // TERIMA KASIH: Any hand gesture in mouth area that's NOT clearly another gesture
+    const isTerimaPosition = handContour.centerY > height * 0.3 && handContour.centerY < height * 0.9; // Very broad area
+    const isTerimaGeneral = handContour.aspectRatio > 0.3 && handContour.aspectRatio < 3.0; // Any reasonable hand shape
     
     // Debug TERIMA KASIH detection
     console.log(`🤚 TERIMA KASIH DEBUG: Position=${handContour.centerY}/${height} (${(handContour.centerY/height*100).toFixed(0)}%), Fingers=${handContour.fingerCount}, Openness=${handContour.openness.toFixed(2)}, Aspect=${handContour.aspectRatio.toFixed(2)}`);
-    console.log(`🤚 Position check: ${handContour.centerY > height * 0.4} && ${handContour.centerY < height * 0.8}`);
-    console.log(`🤚 BackHand check: ${handContour.fingerCount <= 3} && ${handContour.openness < 0.6} && ${handContour.aspectRatio > 0.5 && handContour.aspectRatio < 2.0}`);
+    console.log(`🤚 Position check: ${handContour.centerY > height * 0.3} && ${handContour.centerY < height * 0.9}`);
+    console.log(`🤚 General check: ${handContour.aspectRatio > 0.3 && handContour.aspectRatio < 3.0}`);
+    console.log(`🤚 Other detections so far: ${detections.length}`);
     
-    if (isTerimaPosition && isTerimaBackHand) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Back of hand at mouth level` });
+    // Only detect TERIMA KASIH if no other primary gesture was detected
+    if (isTerimaPosition && isTerimaGeneral && detections.length === 0) {
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Hand gesture in mouth area` });
       console.log('✅ TERIMA KASIH PRIMARY detection triggered!');
     }
     
@@ -421,11 +422,9 @@ export class BIMSignDetector {
         detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'BIM: Upper area palm (likely Hai)' });
       }
       
-      // TERIMA KASIH detection - Back of hand (compact, less open)
-      else if (handContour.centerY > height * 0.3 && handContour.centerY < height * 0.9 && 
-               handContour.fingerCount <= 3 && handContour.openness < 0.7 &&
-               handContour.compactness > 0.3) {
-        detections.push({ gesture: 'Terima Kasih', confidence: 0.75, reason: 'BIM: Closed hand gesture (likely Terima Kasih)' });
+      // TERIMA KASIH detection - Any hand in broad mouth area that isn't other gestures
+      else if (handContour.centerY > height * 0.25 && handContour.centerY < height * 0.95) {
+        detections.push({ gesture: 'Terima Kasih', confidence: 0.75, reason: 'BIM: Hand gesture in mouth area (likely Terima Kasih)' });
       }
     }
     
