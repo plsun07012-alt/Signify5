@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Settings, Hand } from 'lucide-react';
+import { Settings, Hand, Brain } from 'lucide-react';
+import { Link } from 'wouter';
 import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 import { useTranslations, useCreateTranslation } from '@/hooks/use-translations';
@@ -106,14 +107,27 @@ export default function Home() {
             </div>
             <h1 className="text-xl font-semibold text-gray-900">Signify</h1>
           </div>
-          <Button
-            onClick={() => setShowInstructions(true)}
-            variant="ghost"
-            size="sm"
-            className="p-2 text-gray-600 hover:text-gray-900"
-          >
-            <Settings className="w-5 h-5" />
-          </Button>
+          <div className="flex gap-1">
+            <Link href="/training">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="p-2 text-gray-600 hover:text-gray-900"
+                title="AI Training Studio"
+              >
+                <Brain className="w-5 h-5" />
+              </Button>
+            </Link>
+            <Button
+              onClick={() => setShowInstructions(true)}
+              variant="ghost"
+              size="sm"
+              className="p-2 text-gray-600 hover:text-gray-900"
+              title="Instructions"
+            >
+              <Settings className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
       </header>
 

@@ -131,9 +131,12 @@ export class TeachableMachineModel {
     } catch (error) {
       console.error('🎯 CUSTOM ML Prediction failed:', error);
       console.error('Error details:', JSON.stringify(error));
+      console.error('Error message:', (error as any)?.message || 'Unknown error');
+      console.error('Error stack:', (error as any)?.stack || 'No stack trace');
       console.error('TensorFlow backend:', tf.getBackend());
       console.error('Model loaded state:', !!this.model);
       console.error('Metadata loaded state:', !!this.metadata);
+      console.error('GPU memory info:', tf.memory());
       console.error('Falling back to computer vision detection');
       return []; // Return empty array to fall back to CV
     } finally {
