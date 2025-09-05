@@ -1,21 +1,31 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useSpeechRecognition } from '@/hooks/use-speech-recognition';
-import { Mic, MicOff } from 'lucide-react';
+import { Mic, MicOff, Globe } from 'lucide-react';
 
 interface VoiceInputProps {
   onSpeechDetected?: (text: string) => void;
 }
 
 export function VoiceInput({ onSpeechDetected }: VoiceInputProps) {
+  const [selectedLanguage, setSelectedLanguage] = useState<'en-US' | 'ms-MY'>('en-US');
+  
   const { 
     transcript, 
     isListening, 
     error, 
     isSupported, 
+    currentLanguage,
     toggleListening, 
-    clearTranscript 
-  } = useSpeechRecognition();
+    clearTranscript,
+    changeLanguage
+  } = useSpeechRecognition({ language: selectedLanguage });
+
+  const handleLanguageChange = (language: 'en-US' | 'ms-MY') => {
+    setSelectedLanguage(language);
+    changeLanguage(language);
+  };
 
   // Notify parent when speech is detected
   useEffect(() => {
@@ -47,6 +57,24 @@ export function VoiceInput({ onSpeechDetected }: VoiceInputProps) {
           </span>
         </div>
       </div>
+
+      {/* Language Selection */}
+      <div className="flex items-center gap-2 mb-3">
+        <Globe className="w-4 h-4 text-gray-500" />
+        <Select
+          value={currentLanguage}
+          onValueChange={(value: 'en-US' | 'ms-MY') => handleLanguageChange(value)}
+          disabled={isListening}
+        >
+          <SelectTrigger className="w-40">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="en-US">English (US)</SelectItem>
+            <SelectItem value="ms-MY">Bahasa Malaysia</SelectItem>
+          </SelectContent>
+        </Select>
+      </div>
       
       <div className="bg-white rounded-lg p-3 mb-3 min-h-[3rem] flex items-center">
         <p className="text-gray-600">
@@ -55,7 +83,11 @@ export function VoiceInput({ onSpeechDetected }: VoiceInputProps) {
           ) : transcript ? (
             <span className="text-gray-900">{transcript}</span>
           ) : (
-            <span className="italic">Tap microphone to start listening...</span>
+            <span className="italic">
+              {currentLanguage === 'ms-MY' 
+                ? 'Tekan mikrofon untuk mula mendengar...' 
+                : 'Tap microphone to start listening...'}
+            </span>
           )}
         </p>
       </div>

@@ -1,10 +1,39 @@
 import { useState, useRef, useCallback } from 'react';
 
-export function useSpeechRecognition() {
+// Add Web Speech API type declarations
+interface ISpeechRecognition {
+  continuous: boolean;
+  interimResults: boolean;
+  lang: string;
+  onstart: (() => void) | null;
+  onresult: ((event: any) => void) | null;
+  onerror: ((event: any) => void) | null;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+
+declare global {
+  interface Window {
+    SpeechRecognition: {
+      new(): ISpeechRecognition;
+    };
+    webkitSpeechRecognition: {
+      new(): ISpeechRecognition;
+    };
+  }
+}
+
+interface UseSpeechRecognitionOptions {
+  language?: 'en-US' | 'ms-MY';
+}
+
+export function useSpeechRecognition(options: UseSpeechRecognitionOptions = {}) {
   const [isListening, setIsListening] = useState(false);
   const [transcript, setTranscript] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const recognitionRef = useRef<SpeechRecognition | null>(null);
+  const [currentLanguage, setCurrentLanguage] = useState(options.language || 'en-US');
+  const recognitionRef = useRef<ISpeechRecognition | null>(null);
 
   const isSupported = 'SpeechRecognition' in window || 'webkitSpeechRecognition' in window;
 
@@ -21,13 +50,13 @@ export function useSpeechRecognition() {
 
     recognition.continuous = true;
     recognition.interimResults = true;
-    recognition.lang = 'en-US';
+    recognition.lang = currentLanguage;
 
     recognition.onstart = () => {
       setIsListening(true);
     };
 
-    recognition.onresult = (event) => {
+    recognition.onresult = (event: any) => {
       let finalTranscript = '';
       
       for (let i = event.resultIndex; i < event.results.length; i++) {
@@ -42,7 +71,7 @@ export function useSpeechRecognition() {
       }
     };
 
-    recognition.onerror = (event) => {
+    recognition.onerror = (event: any) => {
       console.error('Speech recognition error:', event.error);
       setError(`Speech recognition error: ${event.error}`);
       setIsListening(false);
@@ -76,14 +105,26 @@ export function useSpeechRecognition() {
     setTranscript('');
   }, []);
 
+  const changeLanguage = useCallback((language: 'en-US' | 'ms-MY') => {
+    // Stop current recognition if running
+    if (isListening) {
+      stopListening();
+    }
+    setCurrentLanguage(language);
+    setError(null);
+    console.log('Speech recognition language changed to:', language);
+  }, [isListening, stopListening]);
+
   return {
     transcript,
     isListening,
     error,
     isSupported,
+    currentLanguage,
     startListening,
     stopListening,
     toggleListening,
-    clearTranscript
+    clearTranscript,
+    changeLanguage
   };
 }
