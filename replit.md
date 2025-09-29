@@ -26,18 +26,21 @@ Preferred communication style: Simple, everyday language.
 
 ### AI/ML Integration
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Supported BIM Words**: "hai", "terima kasih", "ya", "tidak"
-- **Speech Recognition**: Web Speech API (browser native)
+- **Default BIM Words**: "hai", "terima kasih", "ya", "tidak"
+- **Custom Gesture Training**: Users can add and train unlimited custom BIM signs
+- **Speech Recognition**: Web Speech API with bilingual support (English & Malay)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)
 
 ## Key Components
 
 ### Core Features
 1. **Camera-based Sign Detection**: Real-time video processing for sign language recognition
-2. **Voice-to-Text Translation**: Speech recognition for converting spoken words to text
+2. **Voice-to-Text Translation**: Bilingual speech recognition (English/Malay) for converting spoken words to text
 3. **Text-to-Speech Output**: Audio playback of detected sign language
 4. **Mode Switching**: Toggle between camera and voice input modes
 5. **Translation History**: Persistent storage of translation sessions
+6. **AI Training Studio**: Custom gesture training system for expanding BIM vocabulary
+7. **Language Selector**: Seamless switching between English and Bahasa Malaysia for voice input
 
 ### Frontend Components
 - **CameraView**: Handles video capture and displays camera feed
@@ -148,3 +151,13 @@ The application is designed to be privacy-first, with all AI processing happenin
 - YA, TIDAK, HAI, and TERIMA KASIH all detecting with stable 2-frame confirmation
 - Optimized detection thresholds and fallback patterns for reliable gesture recognition
 - System successfully combines custom ML model with computer vision backup
+- **September 29, 2025**: Added bilingual voice input support
+- Implemented Malay language (ms-MY) support for microphone/speech recognition
+- Added language selector for seamless switching between English and Bahasa Malaysia
+- Enhanced speech recognition system with proper TypeScript declarations
+- **September 29, 2025**: Expanded AI Training Studio for custom gestures
+- Users can now add unlimited custom BIM signs beyond the default 4 gestures
+- Added UI for creating, naming, and instructing new gesture types
+- Implemented dynamic gesture management with add/remove capabilities
+- Default BIM gestures (Ya, Tidak, Terima Kasih, Hai) are protected and cannot be removed
+- Custom gestures stored locally with full training data persistence

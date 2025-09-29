@@ -4,10 +4,10 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
-import { Camera, Play, Square, Download, Upload, RefreshCw, Check, X } from 'lucide-react';
+import { Camera, Play, Square, Download, Upload, RefreshCw, Check, X, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-type GestureLabel = 'Ya' | 'Tidak' | 'Terima Kasih' | 'Hai';
+type GestureLabel = string;
 
 interface TrainingData {
   gesture: GestureLabel;
@@ -19,7 +19,7 @@ interface TrainingData {
 interface ModelMetrics {
   accuracy: number;
   confidence: number;
-  samples: Record<GestureLabel, number>;
+  samples: Record<string, number>;
   lastTrained: string;
 }
 
@@ -27,10 +27,14 @@ export default function TrainingPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [selectedGesture, setSelectedGesture] = useState<GestureLabel>('Ya');
   const [trainingData, setTrainingData] = useState<TrainingData[]>([]);
+  const [customGestures, setCustomGestures] = useState<string[]>(['Ya', 'Tidak', 'Terima Kasih', 'Hai']);
+  const [newGestureName, setNewGestureName] = useState('');
+  const [newGestureInstruction, setNewGestureInstruction] = useState('');
+  const [showAddGesture, setShowAddGesture] = useState(false);
   const [modelMetrics, setModelMetrics] = useState<ModelMetrics>({
     accuracy: 0,
     confidence: 0,
-    samples: { Ya: 0, Tidak: 0, 'Terima Kasih': 0, Hai: 0 },
+    samples: {},
     lastTrained: 'Never'
   });
   const [isTraining, setIsTraining] = useState(false);
@@ -41,14 +45,12 @@ export default function TrainingPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
 
-  const gestures: GestureLabel[] = ['Ya', 'Tidak', 'Terima Kasih', 'Hai'];
-  
-  const gestureInstructions = {
+  const [gestureInstructions, setGestureInstructions] = useState<Record<string, string>>({
     'Ya': 'Show thumb and pinky (shaka sign)',
     'Tidak': 'Point index finger upward',
     'Terima Kasih': 'Open palm near mouth/chin',
     'Hai': 'Open palm salute at forehead'
-  };
+  });
 
   useEffect(() => {
     startCamera();
@@ -85,15 +87,34 @@ export default function TrainingPage() {
       setTrainingData(data);
       updateMetrics(data);
     }
+    
+    const savedGestures = localStorage.getItem('bim-custom-gestures');
+    if (savedGestures) {
+      setCustomGestures(JSON.parse(savedGestures));
+    }
+    
+    const savedInstructions = localStorage.getItem('bim-gesture-instructions');
+    if (savedInstructions) {
+      setGestureInstructions(JSON.parse(savedInstructions));
+    }
   };
 
   const updateMetrics = (data: TrainingData[]) => {
-    const samples = { Ya: 0, Tidak: 0, 'Terima Kasih': 0, Hai: 0 } as Record<GestureLabel, number>;
-    data.forEach(item => samples[item.gesture]++);
+    const samples: Record<string, number> = {};
+    customGestures.forEach(g => samples[g] = 0);
+    data.forEach(item => {
+      if (samples[item.gesture] !== undefined) {
+        samples[item.gesture]++;
+      } else {
+        samples[item.gesture] = 1;
+      }
+    });
     
     const totalSamples = Object.values(samples).reduce((a, b) => a + b, 0);
-    const minSamples = Math.min(...Object.values(samples));
-    const accuracy = totalSamples > 0 ? (minSamples / Math.max(...Object.values(samples))) * 100 : 0;
+    const sampleCounts = Object.values(samples).filter(c => c > 0);
+    const minSamples = sampleCounts.length > 0 ? Math.min(...sampleCounts) : 0;
+    const maxSamples = sampleCounts.length > 0 ? Math.max(...sampleCounts) : 1;
+    const accuracy = totalSamples > 0 ? (minSamples / maxSamples) * 100 : 0;
     
     setModelMetrics({
       accuracy,
@@ -264,6 +285,84 @@ export default function TrainingPage() {
     }
   };
 
+  const addNewGesture = () => {
+    if (!newGestureName.trim()) {
+      toast({
+        title: "Invalid Name",
+        description: "Please enter a gesture name",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    if (customGestures.includes(newGestureName.trim())) {
+      toast({
+        title: "Duplicate Gesture",
+        description: "This gesture already exists",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const updatedGestures = [...customGestures, newGestureName.trim()];
+    const updatedInstructions = {
+      ...gestureInstructions,
+      [newGestureName.trim()]: newGestureInstruction.trim() || 'Custom BIM gesture'
+    };
+
+    setCustomGestures(updatedGestures);
+    setGestureInstructions(updatedInstructions);
+    setSelectedGesture(newGestureName.trim());
+    
+    localStorage.setItem('bim-custom-gestures', JSON.stringify(updatedGestures));
+    localStorage.setItem('bim-gesture-instructions', JSON.stringify(updatedInstructions));
+
+    setNewGestureName('');
+    setNewGestureInstruction('');
+    setShowAddGesture(false);
+
+    toast({
+      title: "Gesture Added",
+      description: `${newGestureName.trim()} is now available for training`,
+    });
+  };
+
+  const removeGesture = (gesture: string) => {
+    if (['Ya', 'Tidak', 'Terima Kasih', 'Hai'].includes(gesture)) {
+      toast({
+        title: "Cannot Remove",
+        description: "Default BIM gestures cannot be removed",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    const updatedGestures = customGestures.filter(g => g !== gesture);
+    const updatedInstructions = { ...gestureInstructions };
+    delete updatedInstructions[gesture];
+    
+    setCustomGestures(updatedGestures);
+    setGestureInstructions(updatedInstructions);
+    
+    // Clear training data for this gesture
+    const filtered = trainingData.filter(item => item.gesture !== gesture);
+    setTrainingData(filtered);
+    updateMetrics(filtered);
+    
+    localStorage.setItem('bim-custom-gestures', JSON.stringify(updatedGestures));
+    localStorage.setItem('bim-gesture-instructions', JSON.stringify(updatedInstructions));
+    localStorage.setItem('bim-training-data', JSON.stringify(filtered));
+
+    if (selectedGesture === gesture) {
+      setSelectedGesture(updatedGestures[0] || 'Ya');
+    }
+
+    toast({
+      title: "Gesture Removed",
+      description: `${gesture} and its training data have been removed`,
+    });
+  };
+
   return (
     <div className="container mx-auto p-6 space-y-6">
       <div className="text-center mb-8">
@@ -304,25 +403,80 @@ export default function TrainingPage() {
 
             <div className="space-y-3">
               <div>
-                <label className="text-sm font-medium mb-2 block">Select Gesture:</label>
-                <div className="grid grid-cols-2 gap-2">
-                  {gestures.map(gesture => (
+                <div className="flex items-center justify-between mb-2">
+                  <label className="text-sm font-medium">Select Gesture:</label>
+                  <Button
+                    size="sm"
+                    variant="ghost"
+                    onClick={() => setShowAddGesture(!showAddGesture)}
+                    className="h-6 px-2"
+                  >
+                    {showAddGesture ? <X className="h-3 w-3" /> : <span className="text-lg">+</span>}
+                  </Button>
+                </div>
+                
+                {showAddGesture && (
+                  <div className="mb-3 p-3 border rounded-lg space-y-2 bg-muted/50">
+                    <input
+                      type="text"
+                      placeholder="Gesture name (e.g., Selamat Pagi)"
+                      value={newGestureName}
+                      onChange={(e) => setNewGestureName(e.target.value)}
+                      className="w-full px-3 py-2 border rounded-md text-sm"
+                      data-testid="input-gesture-name"
+                    />
+                    <input
+                      type="text"
+                      placeholder="Instruction (e.g., Wave hand left to right)"
+                      value={newGestureInstruction}
+                      onChange={(e) => setNewGestureInstruction(e.target.value)}
+                      className="w-full px-3 py-2 border rounded-md text-sm"
+                      data-testid="input-gesture-instruction"
+                    />
                     <Button
-                      key={gesture}
-                      variant={selectedGesture === gesture ? 'default' : 'outline'}
                       size="sm"
-                      onClick={() => setSelectedGesture(gesture)}
-                      className="justify-start"
+                      onClick={addNewGesture}
+                      className="w-full"
+                      data-testid="button-add-gesture"
                     >
-                      {gesture}
+                      <Check className="h-3 w-3 mr-1" />
+                      Add Gesture
                     </Button>
+                  </div>
+                )}
+                
+                <div className="grid grid-cols-2 gap-2">
+                  {customGestures.map(gesture => (
+                    <div key={gesture} className="relative group">
+                      <Button
+                        variant={selectedGesture === gesture ? 'default' : 'outline'}
+                        size="sm"
+                        onClick={() => setSelectedGesture(gesture)}
+                        className="w-full justify-start"
+                        data-testid={`button-select-${gesture.toLowerCase().replace(/\s+/g, '-')}`}
+                      >
+                        {gesture}
+                      </Button>
+                      {!['Ya', 'Tidak', 'Terima Kasih', 'Hai'].includes(gesture) && (
+                        <button
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            removeGesture(gesture);
+                          }}
+                          className="absolute -top-1 -right-1 bg-red-500 text-white rounded-full w-4 h-4 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                          data-testid={`button-remove-${gesture.toLowerCase().replace(/\s+/g, '-')}`}
+                        >
+                          ×
+                        </button>
+                      )}
+                    </div>
                   ))}
                 </div>
               </div>
 
               <Alert>
                 <AlertDescription>
-                  <strong>{selectedGesture}:</strong> {gestureInstructions[selectedGesture]}
+                  <strong>{selectedGesture}:</strong> {gestureInstructions[selectedGesture] || 'Custom BIM gesture'}
                 </AlertDescription>
               </Alert>
 
@@ -383,23 +537,24 @@ export default function TrainingPage() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                {gestures.map(gesture => (
+                {customGestures.map((gesture: string) => (
                   <div key={gesture} className="flex items-center justify-between">
                     <div className="flex items-center gap-2">
                       <span className="font-medium">{gesture}</span>
                       <Badge variant="secondary">
-                        {modelMetrics.samples[gesture]} samples
+                        {modelMetrics.samples[gesture] || 0} samples
                       </Badge>
                     </div>
                     <div className="flex gap-1">
-                      {modelMetrics.samples[gesture] >= 5 && (
+                      {(modelMetrics.samples[gesture] || 0) >= 5 && (
                         <Check className="h-4 w-4 text-green-500" />
                       )}
                       <Button
                         size="sm"
                         variant="ghost"
                         onClick={() => clearGestureData(gesture)}
-                        disabled={modelMetrics.samples[gesture] === 0}
+                        disabled={(modelMetrics.samples[gesture] || 0) === 0}
+                        data-testid={`button-clear-${gesture.toLowerCase().replace(/\s+/g, '-')}`}
                       >
                         <X className="h-4 w-4" />
                       </Button>
