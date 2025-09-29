@@ -43,6 +43,7 @@ export default function TrainingPage() {
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
 
   const [gestureInstructions, setGestureInstructions] = useState<Record<string, string>>({
@@ -285,6 +286,96 @@ export default function TrainingPage() {
     }
   };
 
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const files = event.target.files;
+    if (!files || files.length === 0) return;
+
+    let successCount = 0;
+    let failCount = 0;
+
+    for (let i = 0; i < files.length; i++) {
+      const file = files[i];
+      
+      // Validate file type
+      if (!file.type.startsWith('image/')) {
+        failCount++;
+        continue;
+      }
+
+      try {
+        // Read file and convert to data URL
+        const dataUrl = await new Promise<string>((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = (e) => resolve(e.target?.result as string);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+
+        // Create image element to validate and get dimensions
+        const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+          const image = new Image();
+          image.onload = () => resolve(image);
+          image.onerror = reject;
+          image.src = dataUrl;
+        });
+
+        // Create canvas to resize if needed
+        const canvas = document.createElement('canvas');
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          failCount++;
+          continue;
+        }
+
+        // Resize to standard size (320x240)
+        canvas.width = 320;
+        canvas.height = 240;
+        ctx.drawImage(img, 0, 0, 320, 240);
+
+        const resizedDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+        
+        // Calculate quality score
+        const imageData = ctx.getImageData(0, 0, 320, 240);
+        const quality = analyzeImageQuality(imageData);
+
+        // Add to training data
+        const newSample: TrainingData = {
+          gesture: selectedGesture,
+          imageData: resizedDataUrl,
+          quality,
+          timestamp: Date.now()
+        };
+
+        const updatedData = [...trainingData, newSample];
+        setTrainingData(updatedData);
+        updateMetrics(updatedData);
+        localStorage.setItem('bim-training-data', JSON.stringify(updatedData));
+
+        successCount++;
+      } catch (error) {
+        console.error('Error processing file:', file.name, error);
+        failCount++;
+      }
+    }
+
+    // Reset file input
+    event.target.value = '';
+
+    // Show toast notification
+    if (successCount > 0) {
+      toast({
+        title: "Images Uploaded",
+        description: `Added ${successCount} sample${successCount > 1 ? 's' : ''} for ${selectedGesture}${failCount > 0 ? ` (${failCount} failed)` : ''}`,
+      });
+    } else {
+      toast({
+        title: "Upload Failed",
+        description: "No valid images were uploaded",
+        variant: "destructive"
+      });
+    }
+  };
+
   const addNewGesture = () => {
     if (!newGestureName.trim()) {
       toast({
@@ -480,22 +571,52 @@ export default function TrainingPage() {
                 </AlertDescription>
               </Alert>
 
-              <div className="flex gap-2">
-                <Button
-                  onClick={captureTrainingImage}
-                  disabled={isRecording}
-                  className="flex-1"
-                >
-                  <Camera className="h-4 w-4 mr-2" />
-                  Capture Sample
-                </Button>
-                
-                <Button
-                  onClick={toggleRecording}
-                  variant={isRecording ? 'destructive' : 'outline'}
-                >
-                  {isRecording ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
-                </Button>
+              <div className="space-y-2">
+                <div className="text-sm font-medium text-muted-foreground">Camera Capture:</div>
+                <div className="flex gap-2">
+                  <Button
+                    onClick={captureTrainingImage}
+                    disabled={isRecording}
+                    className="flex-1"
+                    data-testid="button-capture-sample"
+                  >
+                    <Camera className="h-4 w-4 mr-2" />
+                    Capture Sample
+                  </Button>
+                  
+                  <Button
+                    onClick={toggleRecording}
+                    variant={isRecording ? 'destructive' : 'outline'}
+                    data-testid="button-auto-capture"
+                  >
+                    {isRecording ? <Square className="h-4 w-4" /> : <Play className="h-4 w-4" />}
+                  </Button>
+                </div>
+
+                <div className="text-sm font-medium text-muted-foreground pt-2">Or Upload Images:</div>
+                <div className="flex gap-2">
+                  <input
+                    ref={fileInputRef}
+                    type="file"
+                    accept="image/*"
+                    multiple
+                    onChange={handleFileUpload}
+                    className="hidden"
+                    data-testid="input-file-upload"
+                  />
+                  <Button
+                    onClick={() => fileInputRef.current?.click()}
+                    variant="outline"
+                    className="flex-1"
+                    data-testid="button-upload-images"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Upload Images
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Upload one or multiple images of the {selectedGesture} gesture
+                </p>
               </div>
             </div>
           </CardContent>

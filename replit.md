@@ -161,3 +161,8 @@ The application is designed to be privacy-first, with all AI processing happenin
 - Implemented dynamic gesture management with add/remove capabilities
 - Default BIM gestures (Ya, Tidak, Terima Kasih, Hai) are protected and cannot be removed
 - Custom gestures stored locally with full training data persistence
+- **September 29, 2025**: Added file/picture upload training capability
+- Users can now upload images from their device to train AI models
+- Supports multiple image upload for batch training
+- Automatic image resizing and quality validation for uploaded files
+- Seamless integration with camera capture workflow
