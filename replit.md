@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 
 ### AI/ML Integration
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Default BIM Words**: "hai", "terima kasih", "ya", "tidak"
+- **Pre-loaded BIM Signs**: "hai", "terima kasih", "ya", "tidak", "tolong", "tandas", "soalan", "makan"
 - **Custom Gesture Training**: Users can add and train unlimited custom BIM signs
 - **Speech Recognition**: Web Speech API with bilingual support (English & Malay)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)

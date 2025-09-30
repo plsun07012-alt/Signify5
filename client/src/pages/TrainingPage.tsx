@@ -27,7 +27,7 @@ export default function TrainingPage() {
   const [isRecording, setIsRecording] = useState(false);
   const [selectedGesture, setSelectedGesture] = useState<GestureLabel>('Ya');
   const [trainingData, setTrainingData] = useState<TrainingData[]>([]);
-  const [customGestures, setCustomGestures] = useState<string[]>(['Ya', 'Tidak', 'Terima Kasih', 'Hai']);
+  const [customGestures, setCustomGestures] = useState<string[]>(['Ya', 'Tidak', 'Terima Kasih', 'Hai', 'Tolong', 'Tandas', 'Soalan', 'Makan']);
   const [newGestureName, setNewGestureName] = useState('');
   const [newGestureInstruction, setNewGestureInstruction] = useState('');
   const [showAddGesture, setShowAddGesture] = useState(false);
@@ -50,7 +50,11 @@ export default function TrainingPage() {
     'Ya': 'Show thumb and pinky (shaka sign)',
     'Tidak': 'Point index finger upward',
     'Terima Kasih': 'Open palm near mouth/chin',
-    'Hai': 'Open palm salute at forehead'
+    'Hai': 'Open palm salute at forehead',
+    'Tolong': 'Thumbs up on palm, move upwards',
+    'Tandas': 'Closed fist with thumb between index and middle finger',
+    'Soalan': 'Index finger tapping on chin',
+    'Makan': 'Fingers together moving toward mouth repeatedly'
   });
 
   useEffect(() => {
