@@ -25,8 +25,16 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Hot reload with Vite integration
 
 ### AI/ML Integration
-- **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Pre-loaded BIM Signs**: "hai", "terima kasih", "ya", "tidak", "tolong", "tandas", "soalan", "makan"
+- **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model + Computer Vision fallback
+- **Pre-loaded BIM Signs**: All 8 signs fully supported in detection system:
+  - Ya (Shaka gesture)
+  - Tidak (Pointing finger)
+  - Terima Kasih (Hand near mouth)
+  - Hai (Salute at forehead)
+  - Tolong (Thumbs up moving upward)
+  - Tandas (Closed fist with thumb)
+  - Soalan (Finger at chin)
+  - Makan (Fingers to mouth eating motion)
 - **Custom Gesture Training**: Users can add and train unlimited custom BIM signs
 - **Speech Recognition**: Web Speech API with bilingual support (English & Malay)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)
@@ -171,3 +179,8 @@ The application is designed to be privacy-first, with all AI processing happenin
 - System extracts up to 30 frames evenly distributed throughout the video
 - Supports all common video formats (MP4, MOV, WebM, etc.)
 - Perfect for training from YouTube videos or recorded demonstrations
+- **September 30, 2025**: Added 4 new BIM gestures to detection system
+- Tolong (Help), Tandas (Toilet), Soalan (Question), Makan (Eat) now fully supported
+- Computer vision detection patterns implemented for all 8 BIM gestures
+- Both primary and fallback detection logic added for new gestures
+- All gestures maintain equal priority in detection system

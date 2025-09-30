@@ -171,12 +171,16 @@ export class BIMSignDetector {
   
   // Simple demo detection system with realistic BIM signs
   private simpleCounter: number = 0;
-  private simpleGestures: string[] = ['hai', 'terima kasih', 'ya', 'tidak'];
+  private simpleGestures: string[] = ['hai', 'terima kasih', 'ya', 'tidak', 'tolong', 'tandas', 'soalan', 'makan'];
   private gestureDescriptions: Record<string, string> = {
     'hai': 'Salute with palm facing front',
     'terima kasih': 'One hand near mouth, back of hand facing front', 
     'ya': 'Shaka sign with one hand',
-    'tidak': 'Index finger pointing upwards with one hand'
+    'tidak': 'Index finger pointing upwards with one hand',
+    'tolong': 'Thumbs up gesture on palm, moving upwards',
+    'tandas': 'Closed fist with thumb between index and middle finger',
+    'soalan': 'Index finger tapping on chin',
+    'makan': 'Fingers together moving toward mouth repeatedly'
   };
 
   constructor() {
@@ -404,6 +408,51 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Terima Kasih', confidence: 0.80, reason: `BIM: Back-of-hand gesture` });
     }
     
+    // TOLONG: Thumbs up gesture moving upwards
+    const isTolongThumbsUp = handContour.fingerCount === 1 && // Single finger visible (thumb)
+                             handContour.aspectRatio < 1.0 && // Vertical orientation
+                             handContour.compactness > 0.4 && // Compact shape
+                             movementPattern.direction === 'vertical' && // Upward movement
+                             movementPattern.speed > 0.1; // Moving
+    
+    if (isTolongThumbsUp) {
+      detections.push({ gesture: 'Tolong', confidence: 0.90, reason: `BIM: Thumbs up gesture moving upwards` });
+      console.log('✅ TOLONG PRIMARY detection triggered!');
+    }
+    
+    // TANDAS: Closed fist with thumb between fingers
+    const isTandasFist = handContour.fingerCount <= 2 && // Few fingers visible (closed fist)
+                         handContour.compactness > 0.6 && // Very compact shape
+                         handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.3 && // Roughly square
+                         handContour.openness < 0.3; // Closed hand
+    
+    if (isTandasFist) {
+      detections.push({ gesture: 'Tandas', confidence: 0.90, reason: `BIM: Closed fist gesture` });
+      console.log('✅ TANDAS PRIMARY detection triggered!');
+    }
+    
+    // SOALAN: Index finger tapping on chin
+    const isSoalanChin = handContour.fingerCount <= 2 && // One or two fingers visible
+                         handContour.centerY > height * 0.4 && handContour.centerY < height * 0.7 && // Chin area
+                         handContour.aspectRatio < 0.9 && // Vertical orientation
+                         handContour.centerY > height * 0.5; // Lower half (chin region)
+    
+    if (isSoalanChin) {
+      detections.push({ gesture: 'Soalan', confidence: 0.90, reason: `BIM: Finger gesture at chin` });
+      console.log('✅ SOALAN PRIMARY detection triggered!');
+    }
+    
+    // MAKAN: Fingers together moving toward mouth
+    const isMakanEating = handContour.fingerCount >= 3 && handContour.fingerCount <= 5 && // Multiple fingers
+                          handContour.centerY > height * 0.3 && handContour.centerY < height * 0.7 && // Mouth area
+                          handContour.compactness > 0.4 && // Fingers together
+                          movementPattern.direction === 'depth'; // Moving toward/away (eating motion)
+    
+    if (isMakanEating) {
+      detections.push({ gesture: 'Makan', confidence: 0.90, reason: `BIM: Eating gesture toward mouth` });
+      console.log('✅ MAKAN PRIMARY detection triggered!');
+    }
+    
     // FALLBACK DETECTION: More inclusive patterns for all gestures
     if (detections.length === 0) {
       // YA detection - horizontal wide gesture
@@ -421,6 +470,26 @@ export class BIMSignDetector {
       // HAI detection - upper area gesture
       else if (handContour.centerY < height * 0.6 && handContour.fingerCount >= 3 && handContour.openness > 0.5) {
         detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'BIM: Upper area palm (likely Hai)' });
+      }
+      
+      // TOLONG detection - vertical gesture with movement
+      else if (handContour.fingerCount === 1 && movementPattern.direction === 'vertical' && movementPattern.speed > 0.05) {
+        detections.push({ gesture: 'Tolong', confidence: 0.75, reason: 'BIM: Thumbs up gesture (likely Tolong)' });
+      }
+      
+      // TANDAS detection - compact closed fist
+      else if (handContour.compactness > 0.5 && handContour.openness < 0.4 && handContour.fingerCount <= 2) {
+        detections.push({ gesture: 'Tandas', confidence: 0.75, reason: 'BIM: Closed fist gesture (likely Tandas)' });
+      }
+      
+      // SOALAN detection - finger at chin area
+      else if (handContour.fingerCount <= 2 && handContour.centerY > height * 0.45 && handContour.centerY < height * 0.65) {
+        detections.push({ gesture: 'Soalan', confidence: 0.75, reason: 'BIM: Finger at chin (likely Soalan)' });
+      }
+      
+      // MAKAN detection - multiple fingers near mouth
+      else if (handContour.fingerCount >= 3 && handContour.centerY > height * 0.35 && handContour.centerY < height * 0.65) {
+        detections.push({ gesture: 'Makan', confidence: 0.75, reason: 'BIM: Hand near mouth (likely Makan)' });
       }
       
       // TERIMA KASIH detection - Any hand in broad mouth area that isn't other gestures
