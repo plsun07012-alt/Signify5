@@ -290,23 +290,103 @@ export default function TrainingPage() {
     }
   };
 
+  const processVideoFrames = async (videoFile: File): Promise<number> => {
+    return new Promise((resolve, reject) => {
+      const video = document.createElement('video');
+      const canvas = document.createElement('canvas');
+      const ctx = canvas.getContext('2d');
+      
+      if (!ctx) {
+        reject(new Error('Could not get canvas context'));
+        return;
+      }
+
+      canvas.width = 320;
+      canvas.height = 240;
+      let frameCount = 0;
+      const maxFrames = 30; // Extract max 30 frames per video
+      
+      video.onloadedmetadata = () => {
+        const duration = video.duration;
+        const frameInterval = duration / maxFrames;
+        let currentTime = 0;
+
+        video.onseeked = () => {
+          try {
+            // Draw current frame to canvas
+            ctx.drawImage(video, 0, 0, 320, 240);
+            const frameDataUrl = canvas.toDataURL('image/jpeg', 0.8);
+            
+            // Calculate quality
+            const imageData = ctx.getImageData(0, 0, 320, 240);
+            const quality = analyzeImageQuality(imageData);
+
+            // Add to training data
+            const newSample: TrainingData = {
+              gesture: selectedGesture,
+              imageData: frameDataUrl,
+              quality,
+              timestamp: Date.now()
+            };
+
+            const updatedData = [...trainingData, newSample];
+            setTrainingData(updatedData);
+            updateMetrics(updatedData);
+            localStorage.setItem('bim-training-data', JSON.stringify(updatedData));
+
+            frameCount++;
+            currentTime += frameInterval;
+
+            if (currentTime < duration && frameCount < maxFrames) {
+              video.currentTime = currentTime;
+            } else {
+              URL.revokeObjectURL(video.src);
+              resolve(frameCount);
+            }
+          } catch (error) {
+            console.error('Error processing video frame:', error);
+          }
+        };
+
+        video.onerror = () => {
+          URL.revokeObjectURL(video.src);
+          reject(new Error('Error loading video'));
+        };
+
+        // Start seeking
+        video.currentTime = currentTime;
+      };
+
+      video.src = URL.createObjectURL(videoFile);
+    });
+  };
+
   const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const files = event.target.files;
     if (!files || files.length === 0) return;
 
     let successCount = 0;
     let failCount = 0;
+    let videoFrameCount = 0;
 
     for (let i = 0; i < files.length; i++) {
       const file = files[i];
       
-      // Validate file type
-      if (!file.type.startsWith('image/')) {
-        failCount++;
-        continue;
-      }
-
       try {
+        // Handle video files
+        if (file.type.startsWith('video/')) {
+          const frames = await processVideoFrames(file);
+          videoFrameCount += frames;
+          successCount++;
+          continue;
+        }
+
+        // Handle image files
+        if (!file.type.startsWith('image/')) {
+          failCount++;
+          continue;
+        }
+
         // Read file and convert to data URL
         const dataUrl = await new Promise<string>((resolve, reject) => {
           const reader = new FileReader();
@@ -366,15 +446,19 @@ export default function TrainingPage() {
     event.target.value = '';
 
     // Show toast notification
-    if (successCount > 0) {
+    if (successCount > 0 || videoFrameCount > 0) {
+      const message = videoFrameCount > 0 
+        ? `Extracted ${videoFrameCount} frames from ${successCount} video${successCount > 1 ? 's' : ''}`
+        : `Added ${successCount} sample${successCount > 1 ? 's' : ''} for ${selectedGesture}`;
+      
       toast({
-        title: "Images Uploaded",
-        description: `Added ${successCount} sample${successCount > 1 ? 's' : ''} for ${selectedGesture}${failCount > 0 ? ` (${failCount} failed)` : ''}`,
+        title: "Upload Successful",
+        description: message + (failCount > 0 ? ` (${failCount} failed)` : ''),
       });
     } else {
       toast({
         title: "Upload Failed",
-        description: "No valid images were uploaded",
+        description: "No valid files were uploaded",
         variant: "destructive"
       });
     }
@@ -597,12 +681,12 @@ export default function TrainingPage() {
                   </Button>
                 </div>
 
-                <div className="text-sm font-medium text-muted-foreground pt-2">Or Upload Images:</div>
+                <div className="text-sm font-medium text-muted-foreground pt-2">Or Upload Files:</div>
                 <div className="flex gap-2">
                   <input
                     ref={fileInputRef}
                     type="file"
-                    accept="image/*"
+                    accept="image/*,video/*"
                     multiple
                     onChange={handleFileUpload}
                     className="hidden"
@@ -612,14 +696,14 @@ export default function TrainingPage() {
                     onClick={() => fileInputRef.current?.click()}
                     variant="outline"
                     className="flex-1"
-                    data-testid="button-upload-images"
+                    data-testid="button-upload-files"
                   >
                     <Upload className="h-4 w-4 mr-2" />
-                    Upload Images
+                    Upload Images/Videos
                   </Button>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Upload one or multiple images of the {selectedGesture} gesture
+                  Upload images or videos of the {selectedGesture} gesture (videos auto-extract frames)
                 </p>
               </div>
             </div>

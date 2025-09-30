@@ -166,3 +166,8 @@ The application is designed to be privacy-first, with all AI processing happenin
 - Supports multiple image upload for batch training
 - Automatic image resizing and quality validation for uploaded files
 - Seamless integration with camera capture workflow
+- **September 30, 2025**: Added video upload training capability
+- Users can upload video files to automatically extract training frames
+- System extracts up to 30 frames evenly distributed throughout the video
+- Supports all common video formats (MP4, MOV, WebM, etc.)
+- Perfect for training from YouTube videos or recorded demonstrations
