@@ -408,48 +408,45 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Terima Kasih', confidence: 0.80, reason: `BIM: Back-of-hand gesture` });
     }
     
-    // TOLONG: Thumbs up gesture moving upwards
+    // TOLONG: Thumbs up gesture - compact single finger
     const isTolongThumbsUp = handContour.fingerCount === 1 && // Single finger visible (thumb)
-                             handContour.aspectRatio < 1.0 && // Vertical orientation
-                             handContour.compactness > 0.4 && // Compact shape
-                             movementPattern.direction === 'vertical' && // Upward movement
-                             movementPattern.speed > 0.1; // Moving
+                             handContour.compactness > 0.3 && // Reasonably compact
+                             handContour.width < handContour.height * 1.5; // Not too wide
     
     if (isTolongThumbsUp) {
-      detections.push({ gesture: 'Tolong', confidence: 0.90, reason: `BIM: Thumbs up gesture moving upwards` });
+      detections.push({ gesture: 'Tolong', confidence: 0.90, reason: `BIM: Thumbs up gesture` });
       console.log('✅ TOLONG PRIMARY detection triggered!');
     }
     
-    // TANDAS: Closed fist with thumb between fingers
-    const isTandasFist = handContour.fingerCount <= 2 && // Few fingers visible (closed fist)
-                         handContour.compactness > 0.6 && // Very compact shape
-                         handContour.aspectRatio > 0.7 && handContour.aspectRatio < 1.3 && // Roughly square
-                         handContour.openness < 0.3; // Closed hand
+    // TANDAS: Closed fist with thumb - very compact shape
+    const isTandasFist = handContour.fingerCount <= 1 && // Very few fingers visible (closed fist)
+                         handContour.compactness > 0.5 && // Compact shape
+                         handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.5 && // Roughly square
+                         handContour.openness < 0.4; // Closed hand
     
     if (isTandasFist) {
       detections.push({ gesture: 'Tandas', confidence: 0.90, reason: `BIM: Closed fist gesture` });
       console.log('✅ TANDAS PRIMARY detection triggered!');
     }
     
-    // SOALAN: Index finger tapping on chin
+    // SOALAN: Index finger at chin - finger in lower face area
     const isSoalanChin = handContour.fingerCount <= 2 && // One or two fingers visible
-                         handContour.centerY > height * 0.4 && handContour.centerY < height * 0.7 && // Chin area
-                         handContour.aspectRatio < 0.9 && // Vertical orientation
-                         handContour.centerY > height * 0.5; // Lower half (chin region)
+                         handContour.centerY > height * 0.5 && handContour.centerY < height * 0.8 && // Lower face/chin area
+                         handContour.aspectRatio < 1.2 && // Not too wide
+                         handContour.height > handContour.width * 0.8; // Somewhat vertical
     
     if (isSoalanChin) {
       detections.push({ gesture: 'Soalan', confidence: 0.90, reason: `BIM: Finger gesture at chin` });
       console.log('✅ SOALAN PRIMARY detection triggered!');
     }
     
-    // MAKAN: Fingers together moving toward mouth
-    const isMakanEating = handContour.fingerCount >= 3 && handContour.fingerCount <= 5 && // Multiple fingers
-                          handContour.centerY > height * 0.3 && handContour.centerY < height * 0.7 && // Mouth area
-                          handContour.compactness > 0.4 && // Fingers together
-                          movementPattern.direction === 'depth'; // Moving toward/away (eating motion)
+    // MAKAN: Multiple fingers near mouth area
+    const isMakanEating = handContour.fingerCount >= 3 && // Multiple fingers
+                          handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75 && // Broad mouth area
+                          handContour.compactness > 0.35; // Fingers somewhat together
     
     if (isMakanEating) {
-      detections.push({ gesture: 'Makan', confidence: 0.90, reason: `BIM: Eating gesture toward mouth` });
+      detections.push({ gesture: 'Makan', confidence: 0.90, reason: `BIM: Eating gesture near mouth` });
       console.log('✅ MAKAN PRIMARY detection triggered!');
     }
     
