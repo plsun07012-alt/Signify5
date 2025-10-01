@@ -55,7 +55,7 @@ export default function TrainingPage() {
     'Hai': 'Open palm salute at forehead',
     'Tolong': 'Thumbs up on palm, move upwards',
     'Tandas': 'Closed fist with thumb between index and middle finger',
-    'Soalan': 'Index finger tapping on chin',
+    'Soalan': 'Fist ',
     'Makan': 'Fingers together moving toward mouth repeatedly'
   });
 
