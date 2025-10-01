@@ -35,7 +35,7 @@ export function BIMInstructionCard() {
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium text-green-900 flex items-center">
             <Hand className="w-4 h-4 mr-2" />
-            BIM Demo Mode Active
+            BIM Sign Guide
           </CardTitle>
           <Button
             variant="ghost"
