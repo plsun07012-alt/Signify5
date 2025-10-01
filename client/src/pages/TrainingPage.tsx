@@ -55,7 +55,7 @@ export default function TrainingPage() {
     'Hai': 'Open palm salute at forehead',
     'Tolong': 'Thumbs up on palm, move upwards',
     'Tandas': 'Closed fist with thumb between index and middle finger',
-    'Soalan': 'Fist ',
+    'Soalan': 'Fist moving in the shape of a question mark',
     'Makan': 'Fingers together moving toward mouth repeatedly'
   });
 
@@ -250,6 +250,16 @@ export default function TrainingPage() {
       return;
     }
     
+    // CRITICAL: Stop camera to free GPU memory for training
+    console.log('🛑 Stopping camera to free GPU memory for training...');
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach(track => track.stop());
+      if (videoRef.current) {
+        videoRef.current.srcObject = null;
+      }
+      streamRef.current = null;
+    }
+    
     try {
       await trainModel(trainingData);
       
@@ -267,13 +277,21 @@ export default function TrainingPage() {
         title: "Training Complete ✅",
         description: `Model auto-applied! Using ${trainingData.length} samples. Return to camera to test your trained model.`,
       });
+      
+      // Restart camera after successful training
+      console.log('🎥 Restarting camera after training...');
+      await startCamera();
     } catch (error) {
       console.error('Training failed:', error);
       toast({
         title: "Training Failed",
-        description: error instanceof Error ? error.message : "Failed to train model",
+        description: error instanceof Error ? error.message : "Failed to train model. Try: 1) Close camera tab, 2) Restart browser, 3) Retry training",
         variant: "destructive"
       });
+      
+      // Restart camera even after failure
+      console.log('🎥 Restarting camera after training failure...');
+      await startCamera();
     }
   };
 

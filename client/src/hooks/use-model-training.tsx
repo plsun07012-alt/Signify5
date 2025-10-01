@@ -41,42 +41,34 @@ export function useModelTraining(): UseModelTrainingReturn {
     initTF();
   }, []);
 
-  // Create a simple CNN model for BIM gesture recognition
+  // Create a lightweight CNN model for BIM gesture recognition (GPU memory optimized)
   const createModel = useCallback((numClasses: number) => {
     const model = tf.sequential({
       layers: [
-        // Input layer
+        // Input layer - reduced filters
         tf.layers.conv2d({
           inputShape: [224, 224, 3],
-          filters: 16,
+          filters: 8, // Reduced from 16
           kernelSize: 3,
           activation: 'relu',
         }),
         tf.layers.maxPooling2d({ poolSize: 2 }),
         
-        // Hidden layers
+        // Second layer - reduced filters
         tf.layers.conv2d({
-          filters: 32,
+          filters: 16, // Reduced from 32
           kernelSize: 3,
           activation: 'relu',
         }),
         tf.layers.maxPooling2d({ poolSize: 2 }),
         
-        tf.layers.conv2d({
-          filters: 64,
-          kernelSize: 3,
-          activation: 'relu',
-        }),
-        tf.layers.maxPooling2d({ poolSize: 2 }),
-        
-        // Dense layers
+        // Dense layers - simplified
         tf.layers.flatten(),
         tf.layers.dropout({ rate: 0.5 }),
         tf.layers.dense({
-          units: 128,
+          units: 64, // Reduced from 128
           activation: 'relu',
         }),
-        tf.layers.dropout({ rate: 0.3 }),
         
         // Output layer - dynamic number of gestures
         tf.layers.dense({
@@ -148,6 +140,28 @@ export function useModelTraining(): UseModelTrainingReturn {
     setProgress(0);
     
     try {
+      // CRITICAL: Clean up GPU memory before training
+      console.log('🧹 Cleaning GPU memory before training...');
+      
+      // Dispose any old model
+      if (model) {
+        model.dispose();
+        setModel(null);
+      }
+      
+      // Force garbage collection of unused tensors
+      const numTensorsBefore = tf.memory().numTensors;
+      console.log('Tensors before cleanup:', numTensorsBefore);
+      
+      // Clear backend and force memory cleanup
+      tf.disposeVariables();
+      await tf.nextFrame(); // Let browser process cleanup
+      
+      const numTensorsAfter = tf.memory().numTensors;
+      const memoryInfo = tf.memory();
+      console.log('Tensors after cleanup:', numTensorsAfter);
+      console.log('GPU memory freed:', memoryInfo);
+      
       // Preprocess training data
       const { xs, ys, labelMap, uniqueGestures } = await preprocessData(data);
       
@@ -164,9 +178,9 @@ export function useModelTraining(): UseModelTrainingReturn {
       console.log('Training with', trainXs.shape[0], 'samples, validating with', valXs.shape[0], 'samples');
       console.log('Model output classes:', uniqueGestures);
       
-      // Training configuration
-      const epochs = 50;
-      const batchSize = Math.min(8, Math.floor(trainXs.shape[0] / 4));
+      // Training configuration - GPU memory optimized
+      const epochs = 30; // Reduced from 50 to save GPU memory
+      const batchSize = Math.min(4, Math.floor(trainXs.shape[0] / 4)); // Reduced from 8 to 4
       
       // Train the model
       await newModel.fit(trainXs, trainYs, {
