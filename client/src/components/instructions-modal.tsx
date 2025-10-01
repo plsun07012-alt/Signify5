@@ -17,7 +17,7 @@ export function InstructionsModal({ isVisible, onClose }: InstructionsModalProps
     <Dialog open={isVisible} onOpenChange={onClose}>
       <DialogContent className="max-w-md">
         <DialogHeader>
-          <DialogTitle>How to Use Signify</DialogTitle>
+          <DialogTitle>How to Use SignBridge BIM</DialogTitle>
           <DialogDescription>
             Learn to use the BIM (Bahasa Isyarat Malaysia) sign language translator
           </DialogDescription>

@@ -9,93 +9,49 @@ export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
   private metadata: any = null;
 
-  // Completely dispose the model and free all GPU memory
-  dispose(): void {
-    if (this.model) {
-      console.log('🗑️ Disposing detection model to free GPU memory...');
-      this.model.dispose();
-      this.model = null;
-      this.metadata = null;
-      console.log('✅ Detection model disposed');
-    }
-  }
-
   async loadModel(): Promise<void> {
     try {
-      // Dispose old model if exists to avoid memory leaks
-      if (this.model) {
-        console.log('Disposing old model to free memory...');
-        this.model.dispose();
-        this.model = null;
-        this.metadata = null;
-      }
+      console.log('Loading CUSTOM Teachable Machine model from:', MODEL_URL);
       
       // Ensure TensorFlow.js is ready
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
-      // PRIORITY 1: Try to load from IndexedDB (user's trained model)
-      console.log('🔍 Checking for trained model in IndexedDB...');
-      try {
-        const savedMetadata = localStorage.getItem('bim-model-metadata');
-        if (savedMetadata) {
-          const metadata = JSON.parse(savedMetadata);
-          console.log('✅ Found trained model metadata:', metadata);
-          
-          // Try to load the model from IndexedDB
-          this.model = await tf.loadLayersModel('indexeddb://bim-trained-model');
-          this.metadata = metadata;
-          
-          console.log('🎯 TRAINED MODEL loaded from IndexedDB!');
-          console.log('Model labels:', this.metadata.labels);
-          console.log('Model type:', this.metadata.modelType);
-          console.log('Trained at:', new Date(this.metadata.timestamp).toLocaleString());
-          console.log('Model input shape:', this.model.inputs[0].shape);
-          console.log('Model output shape:', this.model.outputs[0].shape);
-          return; // Success! Use the trained model
-        }
-      } catch (indexedDBError) {
-        console.log('⚠️ No trained model in IndexedDB, falling back to default model');
-        console.log('IndexedDB error:', indexedDBError);
-        // Clear stale metadata to avoid future failed attempts
-        localStorage.removeItem('bim-model-metadata');
-      }
-      
-      // PRIORITY 2: Fall back to default model from /model/
-      console.log('📦 Loading default model from:', MODEL_URL);
-      
       // Test if we can fetch the files first
+      console.log('Testing custom model file access...');
       const modelResponse = await fetch(MODEL_URL + 'model.json', { method: 'HEAD' });
       const metadataResponse = await fetch(MODEL_URL + 'metadata.json', { method: 'HEAD' });
       
-      console.log('Default model file status:', modelResponse.status);
-      console.log('Default metadata file status:', metadataResponse.status);
+      console.log('Custom model file status:', modelResponse.status);
+      console.log('Custom metadata file status:', metadataResponse.status);
       
       if (!modelResponse.ok || !metadataResponse.ok) {
-        throw new Error(`Default model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
+        throw new Error(`Custom model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
       }
       
-      // Load the default model
+      // Load the custom model
       this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Default model loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Custom model loading progress:', Math.round(fraction * 100) + '%');
         }
       });
       
-      // Load metadata for the default model
+      // Load metadata for the custom model
       const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
       if (!metadataFetch.ok) {
-        throw new Error(`Failed to fetch default metadata: ${metadataFetch.status}`);
+        throw new Error(`Failed to fetch custom metadata: ${metadataFetch.status}`);
       }
       this.metadata = await metadataFetch.json();
       
-      console.log('🎯 DEFAULT model loaded successfully!');
-      console.log('Model labels:', this.metadata.labels);
-      console.log('Model input shape:', this.model.inputs[0].shape);
-      console.log('Model output shape:', this.model.outputs[0].shape);
+      console.log('🎯 CUSTOM Teachable Machine model loaded successfully!');
+      console.log('Custom model labels:', this.metadata.labels);
+      console.log('Custom model input shape:', this.model.inputs[0].shape);
+      console.log('Custom model output shape:', this.model.outputs[0].shape);
+      console.log('Custom model TensorFlow version:', this.metadata.tfjsVersion);
     } catch (error) {
-      console.error('Failed to load model:', error);
-      throw new Error('Failed to load sign language detection model');
+      console.error('Failed to load CUSTOM Teachable Machine model:', error);
+      console.error('Custom model URL attempted:', MODEL_URL);
+      throw new Error('Failed to load custom sign language detection model');
     }
   }
 
@@ -215,32 +171,17 @@ export class BIMSignDetector {
   
   // Simple demo detection system with realistic BIM signs
   private simpleCounter: number = 0;
-  private simpleGestures: string[] = ['hai', 'terima kasih', 'ya', 'tidak', 'tolong', 'tandas', 'soalan', 'makan'];
+  private simpleGestures: string[] = ['hai', 'terima kasih', 'ya', 'tidak'];
   private gestureDescriptions: Record<string, string> = {
     'hai': 'Salute with palm facing front',
     'terima kasih': 'One hand near mouth, back of hand facing front', 
     'ya': 'Shaka sign with one hand',
-    'tidak': 'Index finger pointing upwards with one hand',
-    'tolong': 'Thumbs up gesture on palm, moving upwards',
-    'tandas': 'Closed fist with thumb between index and middle finger',
-    'soalan': 'Index finger tapping on chin',
-    'makan': 'Fingers together moving toward mouth repeatedly'
+    'tidak': 'Index finger pointing upwards with one hand'
   };
 
   constructor() {
     this.teachableModel = new TeachableMachineModel();
     this.patternDetector = new BIMPatternDetector();
-  }
-
-  // Dispose the model to free GPU memory
-  dispose(): void {
-    console.log('🗑️ Disposing BIM detector...');
-    this.teachableModel.dispose();
-    this.lastDetection = null;
-    this.detectionCount.clear();
-    this.detectionHistory = [];
-    this.mlModelFailures = 0;
-    console.log('✅ BIM detector disposed');
   }
 
   async loadModel(): Promise<void> {
@@ -463,48 +404,6 @@ export class BIMSignDetector {
       detections.push({ gesture: 'Terima Kasih', confidence: 0.80, reason: `BIM: Back-of-hand gesture` });
     }
     
-    // TOLONG: Thumbs up gesture - compact single finger
-    const isTolongThumbsUp = handContour.fingerCount === 1 && // Single finger visible (thumb)
-                             handContour.compactness > 0.3 && // Reasonably compact
-                             handContour.width < handContour.height * 1.5; // Not too wide
-    
-    if (isTolongThumbsUp) {
-      detections.push({ gesture: 'Tolong', confidence: 0.90, reason: `BIM: Thumbs up gesture` });
-      console.log('✅ TOLONG PRIMARY detection triggered!');
-    }
-    
-    // TANDAS: Closed fist with thumb - very compact shape
-    const isTandasFist = handContour.fingerCount <= 1 && // Very few fingers visible (closed fist)
-                         handContour.compactness > 0.5 && // Compact shape
-                         handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.5 && // Roughly square
-                         handContour.openness < 0.4; // Closed hand
-    
-    if (isTandasFist) {
-      detections.push({ gesture: 'Tandas', confidence: 0.90, reason: `BIM: Closed fist gesture` });
-      console.log('✅ TANDAS PRIMARY detection triggered!');
-    }
-    
-    // SOALAN: Index finger at chin - finger in lower face area
-    const isSoalanChin = handContour.fingerCount <= 2 && // One or two fingers visible
-                         handContour.centerY > height * 0.5 && handContour.centerY < height * 0.8 && // Lower face/chin area
-                         handContour.aspectRatio < 1.2 && // Not too wide
-                         handContour.height > handContour.width * 0.8; // Somewhat vertical
-    
-    if (isSoalanChin) {
-      detections.push({ gesture: 'Soalan', confidence: 0.90, reason: `BIM: Finger gesture at chin` });
-      console.log('✅ SOALAN PRIMARY detection triggered!');
-    }
-    
-    // MAKAN: Multiple fingers near mouth area
-    const isMakanEating = handContour.fingerCount >= 3 && // Multiple fingers
-                          handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75 && // Broad mouth area
-                          handContour.compactness > 0.35; // Fingers somewhat together
-    
-    if (isMakanEating) {
-      detections.push({ gesture: 'Makan', confidence: 0.90, reason: `BIM: Eating gesture near mouth` });
-      console.log('✅ MAKAN PRIMARY detection triggered!');
-    }
-    
     // FALLBACK DETECTION: More inclusive patterns for all gestures
     if (detections.length === 0) {
       // YA detection - horizontal wide gesture
@@ -522,26 +421,6 @@ export class BIMSignDetector {
       // HAI detection - upper area gesture
       else if (handContour.centerY < height * 0.6 && handContour.fingerCount >= 3 && handContour.openness > 0.5) {
         detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'BIM: Upper area palm (likely Hai)' });
-      }
-      
-      // TOLONG detection - vertical gesture with movement
-      else if (handContour.fingerCount === 1 && movementPattern.direction === 'vertical' && movementPattern.speed > 0.05) {
-        detections.push({ gesture: 'Tolong', confidence: 0.75, reason: 'BIM: Thumbs up gesture (likely Tolong)' });
-      }
-      
-      // TANDAS detection - compact closed fist
-      else if (handContour.compactness > 0.5 && handContour.openness < 0.4 && handContour.fingerCount <= 2) {
-        detections.push({ gesture: 'Tandas', confidence: 0.75, reason: 'BIM: Closed fist gesture (likely Tandas)' });
-      }
-      
-      // SOALAN detection - finger at chin area
-      else if (handContour.fingerCount <= 2 && handContour.centerY > height * 0.45 && handContour.centerY < height * 0.65) {
-        detections.push({ gesture: 'Soalan', confidence: 0.75, reason: 'BIM: Finger at chin (likely Soalan)' });
-      }
-      
-      // MAKAN detection - multiple fingers near mouth
-      else if (handContour.fingerCount >= 3 && handContour.centerY > height * 0.35 && handContour.centerY < height * 0.65) {
-        detections.push({ gesture: 'Makan', confidence: 0.75, reason: 'BIM: Hand near mouth (likely Makan)' });
       }
       
       // TERIMA KASIH detection - Any hand in broad mouth area that isn't other gestures

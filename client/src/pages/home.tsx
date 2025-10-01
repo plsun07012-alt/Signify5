@@ -10,6 +10,7 @@ import { TranslationDisplay } from '@/components/translation-display';
 import { VoiceInput } from '@/components/voice-input';
 import { ModeToggle } from '@/components/mode-toggle';
 import { InstructionsModal } from '@/components/instructions-modal';
+import { BIMInstructionCard } from '@/components/bim-instruction-card';
 import type { AppMode, TranslationHistory } from '@/types';
 
 export default function Home() {
@@ -152,6 +153,8 @@ export default function Home() {
           history={translationHistory}
           isSpeaking={isSpeaking}
         />
+
+        {currentMode === 'camera' && <BIMInstructionCard />}
 
         {currentMode === 'voice' && (
           <VoiceInput onSpeechDetected={handleSpeechDetected} />

@@ -1,6 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
 import * as tf from '@tensorflow/tfjs';
-import { bimSignDetector } from '@/lib/teachable-machine';
 
 interface TrainingData {
   gesture: string;
@@ -42,38 +41,46 @@ export function useModelTraining(): UseModelTrainingReturn {
     initTF();
   }, []);
 
-  // Create a lightweight CNN model for BIM gesture recognition (GPU memory optimized)
-  const createModel = useCallback((numClasses: number) => {
+  // Create a simple CNN model for BIM gesture recognition
+  const createModel = useCallback(() => {
     const model = tf.sequential({
       layers: [
-        // Input layer - reduced filters
+        // Input layer
         tf.layers.conv2d({
           inputShape: [224, 224, 3],
-          filters: 8, // Reduced from 16
+          filters: 16,
           kernelSize: 3,
           activation: 'relu',
         }),
         tf.layers.maxPooling2d({ poolSize: 2 }),
         
-        // Second layer - reduced filters
+        // Hidden layers
         tf.layers.conv2d({
-          filters: 16, // Reduced from 32
+          filters: 32,
           kernelSize: 3,
           activation: 'relu',
         }),
         tf.layers.maxPooling2d({ poolSize: 2 }),
         
-        // Dense layers - simplified
+        tf.layers.conv2d({
+          filters: 64,
+          kernelSize: 3,
+          activation: 'relu',
+        }),
+        tf.layers.maxPooling2d({ poolSize: 2 }),
+        
+        // Dense layers
         tf.layers.flatten(),
         tf.layers.dropout({ rate: 0.5 }),
         tf.layers.dense({
-          units: 64, // Reduced from 128
+          units: 128,
           activation: 'relu',
         }),
+        tf.layers.dropout({ rate: 0.3 }),
         
-        // Output layer - dynamic number of gestures
+        // Output layer for 4 BIM gestures
         tf.layers.dense({
-          units: numClasses,
+          units: 4,
           activation: 'softmax',
         }),
       ],
@@ -93,14 +100,7 @@ export function useModelTraining(): UseModelTrainingReturn {
     const images: tf.Tensor[] = [];
     const labels: number[] = [];
     
-    // Dynamically build label map from unique gestures in data
-    const uniqueGestures = Array.from(new Set(data.map(d => d.gesture))).sort();
-    const labelMap: Record<string, number> = {};
-    uniqueGestures.forEach((gesture, index) => {
-      labelMap[gesture] = index;
-    });
-    
-    console.log('Training label map:', labelMap);
+    const labelMap = { 'Ya': 0, 'Tidak': 1, 'Terima Kasih': 2, 'Hai': 3 };
     
     for (const sample of data) {
       // Create image element from base64 data
@@ -118,17 +118,17 @@ export function useModelTraining(): UseModelTrainingReturn {
         .expandDims(0);
       
       images.push(tensor);
-      labels.push(labelMap[sample.gesture] || 0);
+      labels.push(labelMap[sample.gesture as keyof typeof labelMap] || 0);
     }
     
     // Stack images and create one-hot labels
     const xs = tf.concat(images);
-    const ys = tf.oneHot(labels, uniqueGestures.length);
+    const ys = tf.oneHot(labels, 4);
     
     // Clean up individual tensors
     images.forEach(tensor => tensor.dispose());
     
-    return { xs, ys, labelMap, uniqueGestures };
+    return { xs, ys };
   }, []);
 
   // Train the model
@@ -141,39 +141,11 @@ export function useModelTraining(): UseModelTrainingReturn {
     setProgress(0);
     
     try {
-      // CRITICAL: Clean up GPU memory before training
-      console.log('🧹 Cleaning GPU memory before training...');
-      
-      // 1. Dispose the detection model first (this frees the most memory)
-      bimSignDetector.dispose();
-      console.log('✅ Detection model disposed');
-      
-      // 2. Dispose any old training model
-      if (model) {
-        model.dispose();
-        setModel(null);
-      }
-      
-      // 3. Log memory state
-      const memoryBefore = tf.memory() as any;
-      console.log('Tensors before cleanup:', memoryBefore.numTensors);
-      console.log('GPU memory before:', (memoryBefore.numBytesInGPU / 1024 / 1024).toFixed(2), 'MB');
-      
-      // 4. Force garbage collection of unused tensors
-      tf.disposeVariables();
-      await tf.nextFrame(); // Let browser process cleanup
-      
-      // 5. Log memory after cleanup
-      const memoryAfter = tf.memory() as any;
-      console.log('Tensors after cleanup:', memoryAfter.numTensors);
-      console.log('GPU memory after:', (memoryAfter.numBytesInGPU / 1024 / 1024).toFixed(2), 'MB');
-      console.log('Memory freed:', (memoryBefore.numBytesInGPU - memoryAfter.numBytesInGPU) / 1024 / 1024, 'MB');
+      // Create new model
+      const newModel = createModel();
       
       // Preprocess training data
-      const { xs, ys, labelMap, uniqueGestures } = await preprocessData(data);
-      
-      // Create new model with correct number of output classes
-      const newModel = createModel(uniqueGestures.length);
+      const { xs, ys } = await preprocessData(data);
       
       // Split into training and validation
       const splitIndex = Math.floor(data.length * 0.8);
@@ -183,11 +155,10 @@ export function useModelTraining(): UseModelTrainingReturn {
       const valYs = ys.slice([splitIndex], [data.length - splitIndex]);
       
       console.log('Training with', trainXs.shape[0], 'samples, validating with', valXs.shape[0], 'samples');
-      console.log('Model output classes:', uniqueGestures);
       
-      // Training configuration - GPU memory optimized
-      const epochs = 30; // Reduced from 50 to save GPU memory
-      const batchSize = Math.min(4, Math.floor(trainXs.shape[0] / 4)); // Reduced from 8 to 4
+      // Training configuration
+      const epochs = 50;
+      const batchSize = Math.min(8, Math.floor(trainXs.shape[0] / 4));
       
       // Train the model
       await newModel.fit(trainXs, trainYs, {
@@ -224,26 +195,6 @@ export function useModelTraining(): UseModelTrainingReturn {
       
       console.log('Training completed successfully');
       
-      // AUTO-SAVE: Save trained model to IndexedDB
-      console.log('💾 Auto-saving trained model to IndexedDB...');
-      await newModel.save('indexeddb://bim-trained-model');
-      
-      // Save metadata to localStorage
-      const metadata = {
-        labels: uniqueGestures,
-        labelMap,
-        tfjsVersion: tf.version.tfjs,
-        modelType: 'custom-trained',
-        timestamp: Date.now()
-      };
-      localStorage.setItem('bim-model-metadata', JSON.stringify(metadata));
-      
-      console.log('✅ Model auto-saved! Metadata:', metadata);
-      
-      // Dispatch event to notify detection system
-      window.dispatchEvent(new CustomEvent('model-updated', { detail: metadata }));
-      console.log('📢 Model-updated event dispatched');
-      
     } catch (error) {
       console.error('Training failed:', error);
       throw error;
@@ -251,12 +202,6 @@ export function useModelTraining(): UseModelTrainingReturn {
       setIsTraining(false);
     }
   }, [createModel, preprocessData]);
-
-  // Load training data from localStorage
-  const loadTrainingData = useCallback((): TrainingData[] => {
-    const saved = localStorage.getItem('bim-training-data');
-    return saved ? JSON.parse(saved) : [];
-  }, []);
 
   // Download trained model
   const downloadModel = useCallback(async () => {
@@ -290,7 +235,13 @@ export function useModelTraining(): UseModelTrainingReturn {
     result.forEach(tensor => tensor.dispose());
     
     return accuracy[0];
-  }, [model, preprocessData, loadTrainingData]);
+  }, [model, preprocessData]);
+
+  // Load training data from localStorage
+  const loadTrainingData = useCallback((): TrainingData[] => {
+    const saved = localStorage.getItem('bim-training-data');
+    return saved ? JSON.parse(saved) : [];
+  }, []);
 
   // Save training data to localStorage
   const saveTrainingData = useCallback((data: TrainingData[]) => {
