@@ -35,7 +35,7 @@ export function BIMInstructionCard() {
         <div className="flex items-center justify-between">
           <CardTitle className="text-sm font-medium text-green-900 flex items-center">
             <Hand className="w-4 h-4 mr-2" />
-            BIM Sign Guide
+            Malay Sign Language Guide
           </CardTitle>
           <Button
             variant="ghost"
@@ -56,7 +56,7 @@ export function BIMInstructionCard() {
                 <div className="flex items-start justify-between mb-1">
                   <h4 className="font-medium text-gray-900">{sign.word}</h4>
                   <span className="text-xs text-green-600 bg-green-100 px-2 py-1 rounded">
-                    BIM
+                    MSL
                   </span>
                 </div>
                 <p className="text-sm text-gray-700 mb-1">{sign.description}</p>
