@@ -11,47 +11,80 @@ export class TeachableMachineModel {
 
   async loadModel(): Promise<void> {
     try {
-      console.log('Loading CUSTOM Teachable Machine model from:', MODEL_URL);
+      // Dispose old model if exists to avoid memory leaks
+      if (this.model) {
+        console.log('Disposing old model to free memory...');
+        this.model.dispose();
+        this.model = null;
+        this.metadata = null;
+      }
       
       // Ensure TensorFlow.js is ready
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
+      // PRIORITY 1: Try to load from IndexedDB (user's trained model)
+      console.log('🔍 Checking for trained model in IndexedDB...');
+      try {
+        const savedMetadata = localStorage.getItem('bim-model-metadata');
+        if (savedMetadata) {
+          const metadata = JSON.parse(savedMetadata);
+          console.log('✅ Found trained model metadata:', metadata);
+          
+          // Try to load the model from IndexedDB
+          this.model = await tf.loadLayersModel('indexeddb://bim-trained-model');
+          this.metadata = metadata;
+          
+          console.log('🎯 TRAINED MODEL loaded from IndexedDB!');
+          console.log('Model labels:', this.metadata.labels);
+          console.log('Model type:', this.metadata.modelType);
+          console.log('Trained at:', new Date(this.metadata.timestamp).toLocaleString());
+          console.log('Model input shape:', this.model.inputs[0].shape);
+          console.log('Model output shape:', this.model.outputs[0].shape);
+          return; // Success! Use the trained model
+        }
+      } catch (indexedDBError) {
+        console.log('⚠️ No trained model in IndexedDB, falling back to default model');
+        console.log('IndexedDB error:', indexedDBError);
+        // Clear stale metadata to avoid future failed attempts
+        localStorage.removeItem('bim-model-metadata');
+      }
+      
+      // PRIORITY 2: Fall back to default model from /model/
+      console.log('📦 Loading default model from:', MODEL_URL);
+      
       // Test if we can fetch the files first
-      console.log('Testing custom model file access...');
       const modelResponse = await fetch(MODEL_URL + 'model.json', { method: 'HEAD' });
       const metadataResponse = await fetch(MODEL_URL + 'metadata.json', { method: 'HEAD' });
       
-      console.log('Custom model file status:', modelResponse.status);
-      console.log('Custom metadata file status:', metadataResponse.status);
+      console.log('Default model file status:', modelResponse.status);
+      console.log('Default metadata file status:', metadataResponse.status);
       
       if (!modelResponse.ok || !metadataResponse.ok) {
-        throw new Error(`Custom model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
+        throw new Error(`Default model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
       }
       
-      // Load the custom model
+      // Load the default model
       this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Custom model loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Default model loading progress:', Math.round(fraction * 100) + '%');
         }
       });
       
-      // Load metadata for the custom model
+      // Load metadata for the default model
       const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
       if (!metadataFetch.ok) {
-        throw new Error(`Failed to fetch custom metadata: ${metadataFetch.status}`);
+        throw new Error(`Failed to fetch default metadata: ${metadataFetch.status}`);
       }
       this.metadata = await metadataFetch.json();
       
-      console.log('🎯 CUSTOM Teachable Machine model loaded successfully!');
-      console.log('Custom model labels:', this.metadata.labels);
-      console.log('Custom model input shape:', this.model.inputs[0].shape);
-      console.log('Custom model output shape:', this.model.outputs[0].shape);
-      console.log('Custom model TensorFlow version:', this.metadata.tfjsVersion);
+      console.log('🎯 DEFAULT model loaded successfully!');
+      console.log('Model labels:', this.metadata.labels);
+      console.log('Model input shape:', this.model.inputs[0].shape);
+      console.log('Model output shape:', this.model.outputs[0].shape);
     } catch (error) {
-      console.error('Failed to load CUSTOM Teachable Machine model:', error);
-      console.error('Custom model URL attempted:', MODEL_URL);
-      throw new Error('Failed to load custom sign language detection model');
+      console.error('Failed to load model:', error);
+      throw new Error('Failed to load sign language detection model');
     }
   }
 

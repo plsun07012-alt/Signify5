@@ -42,7 +42,7 @@ export function useModelTraining(): UseModelTrainingReturn {
   }, []);
 
   // Create a simple CNN model for BIM gesture recognition
-  const createModel = useCallback(() => {
+  const createModel = useCallback((numClasses: number) => {
     const model = tf.sequential({
       layers: [
         // Input layer
@@ -78,9 +78,9 @@ export function useModelTraining(): UseModelTrainingReturn {
         }),
         tf.layers.dropout({ rate: 0.3 }),
         
-        // Output layer for 4 BIM gestures
+        // Output layer - dynamic number of gestures
         tf.layers.dense({
-          units: 4,
+          units: numClasses,
           activation: 'softmax',
         }),
       ],
@@ -100,7 +100,14 @@ export function useModelTraining(): UseModelTrainingReturn {
     const images: tf.Tensor[] = [];
     const labels: number[] = [];
     
-    const labelMap = { 'Ya': 0, 'Tidak': 1, 'Terima Kasih': 2, 'Hai': 3 };
+    // Dynamically build label map from unique gestures in data
+    const uniqueGestures = Array.from(new Set(data.map(d => d.gesture))).sort();
+    const labelMap: Record<string, number> = {};
+    uniqueGestures.forEach((gesture, index) => {
+      labelMap[gesture] = index;
+    });
+    
+    console.log('Training label map:', labelMap);
     
     for (const sample of data) {
       // Create image element from base64 data
@@ -118,17 +125,17 @@ export function useModelTraining(): UseModelTrainingReturn {
         .expandDims(0);
       
       images.push(tensor);
-      labels.push(labelMap[sample.gesture as keyof typeof labelMap] || 0);
+      labels.push(labelMap[sample.gesture] || 0);
     }
     
     // Stack images and create one-hot labels
     const xs = tf.concat(images);
-    const ys = tf.oneHot(labels, 4);
+    const ys = tf.oneHot(labels, uniqueGestures.length);
     
     // Clean up individual tensors
     images.forEach(tensor => tensor.dispose());
     
-    return { xs, ys };
+    return { xs, ys, labelMap, uniqueGestures };
   }, []);
 
   // Train the model
@@ -141,11 +148,11 @@ export function useModelTraining(): UseModelTrainingReturn {
     setProgress(0);
     
     try {
-      // Create new model
-      const newModel = createModel();
-      
       // Preprocess training data
-      const { xs, ys } = await preprocessData(data);
+      const { xs, ys, labelMap, uniqueGestures } = await preprocessData(data);
+      
+      // Create new model with correct number of output classes
+      const newModel = createModel(uniqueGestures.length);
       
       // Split into training and validation
       const splitIndex = Math.floor(data.length * 0.8);
@@ -155,6 +162,7 @@ export function useModelTraining(): UseModelTrainingReturn {
       const valYs = ys.slice([splitIndex], [data.length - splitIndex]);
       
       console.log('Training with', trainXs.shape[0], 'samples, validating with', valXs.shape[0], 'samples');
+      console.log('Model output classes:', uniqueGestures);
       
       // Training configuration
       const epochs = 50;
@@ -195,6 +203,26 @@ export function useModelTraining(): UseModelTrainingReturn {
       
       console.log('Training completed successfully');
       
+      // AUTO-SAVE: Save trained model to IndexedDB
+      console.log('💾 Auto-saving trained model to IndexedDB...');
+      await newModel.save('indexeddb://bim-trained-model');
+      
+      // Save metadata to localStorage
+      const metadata = {
+        labels: uniqueGestures,
+        labelMap,
+        tfjsVersion: tf.version.tfjs,
+        modelType: 'custom-trained',
+        timestamp: Date.now()
+      };
+      localStorage.setItem('bim-model-metadata', JSON.stringify(metadata));
+      
+      console.log('✅ Model auto-saved! Metadata:', metadata);
+      
+      // Dispatch event to notify detection system
+      window.dispatchEvent(new CustomEvent('model-updated', { detail: metadata }));
+      console.log('📢 Model-updated event dispatched');
+      
     } catch (error) {
       console.error('Training failed:', error);
       throw error;
@@ -202,6 +230,12 @@ export function useModelTraining(): UseModelTrainingReturn {
       setIsTraining(false);
     }
   }, [createModel, preprocessData]);
+
+  // Load training data from localStorage
+  const loadTrainingData = useCallback((): TrainingData[] => {
+    const saved = localStorage.getItem('bim-training-data');
+    return saved ? JSON.parse(saved) : [];
+  }, []);
 
   // Download trained model
   const downloadModel = useCallback(async () => {
@@ -235,13 +269,7 @@ export function useModelTraining(): UseModelTrainingReturn {
     result.forEach(tensor => tensor.dispose());
     
     return accuracy[0];
-  }, [model, preprocessData]);
-
-  // Load training data from localStorage
-  const loadTrainingData = useCallback((): TrainingData[] => {
-    const saved = localStorage.getItem('bim-training-data');
-    return saved ? JSON.parse(saved) : [];
-  }, []);
+  }, [model, preprocessData, loadTrainingData]);
 
   // Save training data to localStorage
   const saveTrainingData = useCallback((data: TrainingData[]) => {

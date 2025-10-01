@@ -22,6 +22,31 @@ export function useSignDetection(videoElement: HTMLVideoElement | null, isActive
     loadModel();
   }, []);
 
+  // Listen for model updates from Training Studio
+  useEffect(() => {
+    const handleModelUpdate = async (event: Event) => {
+      const customEvent = event as CustomEvent;
+      console.log('🔄 Model update detected! Reloading model...', customEvent.detail);
+      
+      setIsModelLoading(true);
+      try {
+        await bimSignDetector.loadModel();
+        setIsModelLoading(false);
+        console.log('✅ Model reloaded successfully!');
+      } catch (error) {
+        console.error('Failed to reload model:', error);
+        setModelError(error instanceof Error ? error.message : 'Failed to reload model');
+        setIsModelLoading(false);
+      }
+    };
+
+    window.addEventListener('model-updated', handleModelUpdate);
+    
+    return () => {
+      window.removeEventListener('model-updated', handleModelUpdate);
+    };
+  }, []);
+
   const detect = useCallback(async () => {
     if (!videoElement || !isActive) {
       console.log('Detection skipped - video:', !!videoElement, 'active:', isActive);

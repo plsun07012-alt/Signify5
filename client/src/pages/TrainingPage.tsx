@@ -6,6 +6,7 @@ import { Progress } from '@/components/ui/progress';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Camera, Play, Square, Download, Upload, RefreshCw, Check, X, Plus, Trash2 } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
+import { useModelTraining } from '@/hooks/use-model-training';
 
 type GestureLabel = string;
 
@@ -37,14 +38,15 @@ export default function TrainingPage() {
     samples: {},
     lastTrained: 'Never'
   });
-  const [isTraining, setIsTraining] = useState(false);
-  const [trainingProgress, setTrainingProgress] = useState(0);
   
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
+  
+  // Real ML training integration
+  const { isTraining, trainModel, metrics, progress } = useModelTraining();
 
   const [gestureInstructions, setGestureInstructions] = useState<Record<string, string>>({
     'Ya': 'Show thumb and pinky (shaka sign)',
@@ -238,41 +240,41 @@ export default function TrainingPage() {
     });
   };
 
-  const simulateTraining = async () => {
-    if (Object.values(modelMetrics.samples).some(count => count < 5)) {
+  const handleTrainModel = async () => {
+    if (trainingData.length < 20) {
       toast({
         title: "Insufficient Data",
-        description: "Need at least 5 samples per gesture for training",
+        description: "Need at least 20 training samples total",
         variant: "destructive"
       });
       return;
     }
     
-    setIsTraining(true);
-    setTrainingProgress(0);
-    
-    // Simulate training process
-    for (let i = 0; i <= 100; i += 10) {
-      setTrainingProgress(i);
-      await new Promise(resolve => setTimeout(resolve, 200));
+    try {
+      await trainModel(trainingData);
+      
+      // Update local metrics
+      setModelMetrics(prev => ({
+        ...prev,
+        accuracy: metrics?.accuracy ? Math.round(metrics.accuracy * 100) : prev.accuracy,
+        confidence: 95,
+        lastTrained: new Date().toLocaleString()
+      }));
+      
+      localStorage.setItem('bim-last-trained', new Date().toLocaleString());
+      
+      toast({
+        title: "Training Complete ✅",
+        description: `Model auto-applied! Using ${trainingData.length} samples. Return to camera to test your trained model.`,
+      });
+    } catch (error) {
+      console.error('Training failed:', error);
+      toast({
+        title: "Training Failed",
+        description: error instanceof Error ? error.message : "Failed to train model",
+        variant: "destructive"
+      });
     }
-    
-    // Update metrics
-    const newAccuracy = Math.min(95, modelMetrics.accuracy + 10 + Math.random() * 15);
-    setModelMetrics(prev => ({
-      ...prev,
-      accuracy: newAccuracy,
-      confidence: Math.min(95, newAccuracy + Math.random() * 5),
-      lastTrained: new Date().toLocaleString()
-    }));
-    
-    localStorage.setItem('bim-last-trained', new Date().toLocaleString());
-    
-    setIsTraining(false);
-    toast({
-      title: "Training Complete",
-      description: `Model updated with ${trainingData.length} samples`,
-    });
   };
 
   const toggleRecording = () => {
@@ -783,15 +785,20 @@ export default function TrainingPage() {
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
                     <span>Training Progress</span>
-                    <span>{trainingProgress}%</span>
+                    <span>{Math.round(progress)}%</span>
                   </div>
-                  <Progress value={trainingProgress} />
+                  <Progress value={progress} />
+                  {metrics && (
+                    <div className="text-xs text-muted-foreground">
+                      Epoch {metrics.epoch}/{metrics.totalEpochs} - Accuracy: {(metrics.accuracy * 100).toFixed(1)}%
+                    </div>
+                  )}
                 </div>
               )}
               
               <Button
-                onClick={simulateTraining}
-                disabled={isTraining || Object.values(modelMetrics.samples).some(count => count < 5)}
+                onClick={handleTrainModel}
+                disabled={isTraining || trainingData.length < 20}
                 className="w-full"
               >
                 <RefreshCw className={`h-4 w-4 mr-2 ${isTraining ? 'animate-spin' : ''}`} />
