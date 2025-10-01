@@ -9,23 +9,23 @@ export function BIMInstructionCard() {
   const bimSigns = [
     {
       word: 'hai',
-      description: 'Raise your hand and wave gently side to side',
-      tips: 'Keep hand visible, wave slowly and clearly'
+      description: 'Open palm salute at forehead level',
+      tips: 'All 5 fingers visible, hand near forehead, like a salute'
     },
     {
       word: 'ya',
-      description: 'Make a thumbs up gesture with your hand',
-      tips: 'Keep thumb clearly pointed up, hold steady'
+      description: 'Thumb and pinky extended (shaka sign)',
+      tips: 'Only thumb and pinky out, other fingers closed, horizontal spread'
     },
     {
       word: 'tidak',
-      description: 'Shake your head side to side or wave hand horizontally',
-      tips: 'Clear side-to-side motion, face the camera'
+      description: 'Single index finger pointing upward',
+      tips: 'Only one finger pointing straight up, other fingers closed'
     },
     {
       word: 'terima kasih',
-      description: 'Bow your head slightly or bring hands together',
-      tips: 'Gentle bow motion, hands visible if used'
+      description: 'Open palm near mouth or chin area',
+      tips: '4-5 fingers visible, hand positioned near mouth/chin level'
     }
   ];
 
@@ -50,11 +50,6 @@ export function BIMInstructionCard() {
       
       {isExpanded && (
         <CardContent className="pt-0">
-          <div className="bg-green-100 border border-green-300 rounded-lg p-3 mb-3">
-            <p className="text-sm text-green-800">
-              <strong>Demo Mode:</strong> The app automatically cycles through BIM signs every 7-8 seconds for demonstration. Watch the camera view for detections!
-            </p>
-          </div>
           <div className="space-y-3">
             {bimSigns.map((sign, index) => (
               <div key={index} className="bg-white rounded-lg p-3 border border-green-100">
