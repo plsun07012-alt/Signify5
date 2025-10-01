@@ -9,6 +9,17 @@ export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
   private metadata: any = null;
 
+  // Completely dispose the model and free all GPU memory
+  dispose(): void {
+    if (this.model) {
+      console.log('🗑️ Disposing detection model to free GPU memory...');
+      this.model.dispose();
+      this.model = null;
+      this.metadata = null;
+      console.log('✅ Detection model disposed');
+    }
+  }
+
   async loadModel(): Promise<void> {
     try {
       // Dispose old model if exists to avoid memory leaks
@@ -219,6 +230,17 @@ export class BIMSignDetector {
   constructor() {
     this.teachableModel = new TeachableMachineModel();
     this.patternDetector = new BIMPatternDetector();
+  }
+
+  // Dispose the model to free GPU memory
+  dispose(): void {
+    console.log('🗑️ Disposing BIM detector...');
+    this.teachableModel.dispose();
+    this.lastDetection = null;
+    this.detectionCount.clear();
+    this.detectionHistory = [];
+    this.mlModelFailures = 0;
+    console.log('✅ BIM detector disposed');
   }
 
   async loadModel(): Promise<void> {

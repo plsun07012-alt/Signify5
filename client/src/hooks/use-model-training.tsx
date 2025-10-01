@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import * as tf from '@tensorflow/tfjs';
+import { bimSignDetector } from '@/lib/teachable-machine';
 
 interface TrainingData {
   gesture: string;
@@ -143,24 +144,30 @@ export function useModelTraining(): UseModelTrainingReturn {
       // CRITICAL: Clean up GPU memory before training
       console.log('🧹 Cleaning GPU memory before training...');
       
-      // Dispose any old model
+      // 1. Dispose the detection model first (this frees the most memory)
+      bimSignDetector.dispose();
+      console.log('✅ Detection model disposed');
+      
+      // 2. Dispose any old training model
       if (model) {
         model.dispose();
         setModel(null);
       }
       
-      // Force garbage collection of unused tensors
-      const numTensorsBefore = tf.memory().numTensors;
-      console.log('Tensors before cleanup:', numTensorsBefore);
+      // 3. Log memory state
+      const memoryBefore = tf.memory() as any;
+      console.log('Tensors before cleanup:', memoryBefore.numTensors);
+      console.log('GPU memory before:', (memoryBefore.numBytesInGPU / 1024 / 1024).toFixed(2), 'MB');
       
-      // Clear backend and force memory cleanup
+      // 4. Force garbage collection of unused tensors
       tf.disposeVariables();
       await tf.nextFrame(); // Let browser process cleanup
       
-      const numTensorsAfter = tf.memory().numTensors;
-      const memoryInfo = tf.memory();
-      console.log('Tensors after cleanup:', numTensorsAfter);
-      console.log('GPU memory freed:', memoryInfo);
+      // 5. Log memory after cleanup
+      const memoryAfter = tf.memory() as any;
+      console.log('Tensors after cleanup:', memoryAfter.numTensors);
+      console.log('GPU memory after:', (memoryAfter.numBytesInGPU / 1024 / 1024).toFixed(2), 'MB');
+      console.log('Memory freed:', (memoryBefore.numBytesInGPU - memoryAfter.numBytesInGPU) / 1024 / 1024, 'MB');
       
       // Preprocess training data
       const { xs, ys, labelMap, uniqueGestures } = await preprocessData(data);
