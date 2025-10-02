@@ -342,6 +342,14 @@ export class BIMSignDetector {
     console.log(`🎯 Position: Y=${Math.round(handContour.centerY)} | Forehead<${Math.round(height * 0.5)} | Mouth(${Math.round(height * 0.4)}-${Math.round(height * 0.8)})`);
     console.log(`🔢 Detection: All gestures equal priority`);
     
+    // CHECK IF HAND IS ACTUALLY PRESENT - prevent false positives
+    const hasValidHand = handContour.width > 0 && handContour.height > 0 && handContour.fingerCount > 0;
+    
+    if (!hasValidHand) {
+      console.log('⚠️ No hand detected - skipping detection');
+      return null;
+    }
+    
     // ACCURATE BIM DETECTION: Based on actual reference images from user
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
