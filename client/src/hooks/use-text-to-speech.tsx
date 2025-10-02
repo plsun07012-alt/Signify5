@@ -25,10 +25,10 @@ export function useTextToSpeech() {
     setTimeout(() => {
       const utterance = new SpeechSynthesisUtterance(text);
       
-      // Use Indonesian/Malay language for BIM words, fallback to English
+      // Use Malay language for BIM words, fallback to English
       const malayWords = ['hai', 'terima kasih', 'ya', 'tidak'];
       if (malayWords.includes(text.toLowerCase())) {
-        utterance.lang = 'id-ID'; // Indonesian language (closest to Malay)
+        utterance.lang = 'id-ID'; // Malay language
       } else {
         utterance.lang = 'en-US';
       }
