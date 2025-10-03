@@ -353,10 +353,10 @@ export class BIMSignDetector {
     // ACCURATE BIM DETECTION: Based on actual reference images from user
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread) - VERY FLEXIBLE
+    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread) - EQUAL FLEXIBILITY
     const isYaShaka = (handContour.fingerCount >= 2 && handContour.fingerCount <= 4) && // 2-4 fingers visible
-                     handContour.aspectRatio > 1.1 && // Wide horizontal shape (more flexible)
-                     handContour.spreadRatio > 0.3; // Some spread between fingers (more flexible)
+                     handContour.aspectRatio > 0.9 && // Wide-ish shape (equally flexible as Hai)
+                     handContour.spreadRatio > 0.2; // Some spread between fingers (more relaxed)
     
     if (isYaShaka) {
       detections.push({ gesture: 'Ya', confidence: 0.90, reason: `BIM: Shaka gesture detected` });
