@@ -390,26 +390,26 @@ export class BIMSignDetector {
       console.log('✅ TIDAK PRIMARY detection triggered!');
     }
     
-    // TERIMA KASIH: Any hand gesture in mouth area that's NOT clearly another gesture
-    const isTerimaPosition = handContour.centerY > height * 0.3 && handContour.centerY < height * 0.9; // Very broad area
-    const isTerimaGeneral = handContour.aspectRatio > 0.3 && handContour.aspectRatio < 3.0; // Any reasonable hand shape
+    // TERIMA KASIH: Hand near mouth area - EQUAL PRIORITY
+    const isTerimaPosition = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75; // Mouth zone
+    const isTerimaHand = handContour.fingerCount >= 3 && handContour.fingerCount <= 5 && // Palm visible
+                         handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.6 && // Reasonable shape
+                         handContour.openness > 0.3; // Some openness
     
-
-    
-    // Only detect TERIMA KASIH if no other primary gesture was detected
-    if (isTerimaPosition && isTerimaGeneral && detections.length === 0) {
+    if (isTerimaPosition && isTerimaHand) {
       detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Hand gesture in mouth area` });
       console.log('✅ TERIMA KASIH PRIMARY detection triggered!');
     }
     
-    // ADDITIONAL TERIMA KASIH: More inclusive back-of-hand detection
-    const isTerimaSpecific = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.85 && // Wide mouth zone
-                             handContour.fingerCount <= 2 && // Few fingers visible (back of hand)
-                             handContour.openness < 0.5 && // Not fully open like palm
-                             handContour.compactness > 0.4; // Some compactness
+    // ADDITIONAL TERIMA KASIH: Alternative pattern (back of hand visible)
+    const isTerimaAlternate = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75 && // Mouth zone
+                              handContour.fingerCount >= 1 && handContour.fingerCount <= 3 && // Few fingers (back of hand)
+                              handContour.aspectRatio > 0.5 && handContour.aspectRatio < 1.5 && // Compact shape
+                              handContour.openness < 0.6; // Not fully open
     
-    if (isTerimaSpecific && detections.length === 0) { // Only if no other detection
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.80, reason: `BIM: Back-of-hand gesture` });
+    if (isTerimaAlternate && !detections.some(d => d.gesture === 'Terima Kasih')) {
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.85, reason: `BIM: Back-of-hand at mouth` });
+      console.log('✅ TERIMA KASIH ALTERNATE detection triggered!');
     }
     
     // FALLBACK DETECTION: More inclusive patterns for all gestures
