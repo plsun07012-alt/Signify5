@@ -100,7 +100,7 @@ export function useModelTraining(): UseModelTrainingReturn {
     const images: tf.Tensor[] = [];
     const labels: number[] = [];
     
-    const labelMap = { 'Ya': 0, 'Tidak': 1, 'Terima Kasih': 2, 'Hai': 3 };
+    const labelMap = { 'Minum': 0, 'Rumah': 1, 'Sekolah': 2, 'Tandas': 3 };
     
     for (const sample of data) {
       // Create image element from base64 data

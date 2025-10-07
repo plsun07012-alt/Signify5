@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Camera, Play, Square, Download, Upload, RefreshCw, Check, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-type GestureLabel = 'Ya' | 'Tidak' | 'Terima Kasih' | 'Hai';
+type GestureLabel = 'Minum' | 'Rumah' | 'Sekolah' | 'Tandas';
 
 interface TrainingData {
   gesture: GestureLabel;
@@ -25,12 +25,12 @@ interface ModelMetrics {
 
 export default function TrainingPage() {
   const [isRecording, setIsRecording] = useState(false);
-  const [selectedGesture, setSelectedGesture] = useState<GestureLabel>('Ya');
+  const [selectedGesture, setSelectedGesture] = useState<GestureLabel>('Minum');
   const [trainingData, setTrainingData] = useState<TrainingData[]>([]);
   const [modelMetrics, setModelMetrics] = useState<ModelMetrics>({
     accuracy: 0,
     confidence: 0,
-    samples: { Ya: 0, Tidak: 0, 'Terima Kasih': 0, Hai: 0 },
+    samples: { Minum: 0, Rumah: 0, Sekolah: 0, Tandas: 0 },
     lastTrained: 'Never'
   });
   const [isTraining, setIsTraining] = useState(false);
@@ -41,13 +41,13 @@ export default function TrainingPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
 
-  const gestures: GestureLabel[] = ['Ya', 'Tidak', 'Terima Kasih', 'Hai'];
+  const gestures: GestureLabel[] = ['Minum', 'Rumah', 'Sekolah', 'Tandas'];
   
   const gestureInstructions = {
-    'Ya': 'Show thumb and pinky (shaka sign)',
-    'Tidak': 'Point index finger upward',
-    'Terima Kasih': 'Open palm near mouth/chin',
-    'Hai': 'Open palm salute at forehead'
+    'Minum': 'Show drinking gesture with hand near mouth',
+    'Rumah': 'Form house/roof shape with hands',
+    'Sekolah': 'Form book shape with hands',
+    'Tandas': 'Show toilet sign gesture'
   };
 
   useEffect(() => {
@@ -88,7 +88,7 @@ export default function TrainingPage() {
   };
 
   const updateMetrics = (data: TrainingData[]) => {
-    const samples = { Ya: 0, Tidak: 0, 'Terima Kasih': 0, Hai: 0 } as Record<GestureLabel, number>;
+    const samples = { Minum: 0, Rumah: 0, Sekolah: 0, Tandas: 0 } as Record<GestureLabel, number>;
     data.forEach(item => samples[item.gesture]++);
     
     const totalSamples = Object.values(samples).reduce((a, b) => a + b, 0);

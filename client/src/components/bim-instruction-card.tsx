@@ -8,24 +8,24 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'hai',
-      description: 'Open palm salute at forehead level',
-      tips: 'All 5 fingers visible, hand near forehead, like a salute'
+      word: 'minum',
+      description: 'Drinking gesture with hand near mouth',
+      tips: 'Hand positioned near mouth, mimicking drinking motion'
     },
     {
-      word: 'ya',
-      description: 'Thumb and pinky extended (shaka sign)',
-      tips: 'Only thumb and pinky out, other fingers closed, horizontal spread'
+      word: 'rumah',
+      description: 'House/roof shape formed with hands',
+      tips: 'Hands forming triangular roof or house shape'
     },
     {
-      word: 'tidak',
-      description: 'Single index finger pointing upward',
-      tips: 'Only one finger pointing straight up, other fingers closed'
+      word: 'sekolah',
+      description: 'Book shape formed with hands',
+      tips: 'Hands forming open book shape, rectangular gesture'
     },
     {
-      word: 'terima kasih',
-      description: 'Open palm near mouth or chin area',
-      tips: '4-5 fingers visible, hand positioned near mouth/chin level'
+      word: 'tandas',
+      description: 'Toilet sign gesture',
+      tips: 'Specific toilet sign gesture'
     }
   ];
 
@@ -71,7 +71,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: hai, terima kasih, ya, tidak</li>
+                <li>• Target signs: minum, rumah, sekolah, tandas</li>
               </ul>
             </div>
           </div>
