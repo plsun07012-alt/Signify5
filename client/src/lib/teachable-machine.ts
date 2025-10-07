@@ -1,9 +1,9 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine model
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using retrained local model
 // Supports basic words: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
+const MODEL_URL = '/model/';
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
