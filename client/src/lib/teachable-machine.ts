@@ -390,14 +390,14 @@ export class BIMSignDetector {
       console.log('✅ TIDAK PRIMARY detection triggered!');
     }
     
-    // TERIMA KASIH: Back of hand touching chin - EQUAL PRIORITY
-    const isTerimaPosition = handContour.centerY > height * 0.4 && handContour.centerY < height * 0.75; // Chin/mouth area
-    const isTerimaBackHand = handContour.fingerCount >= 1 && handContour.fingerCount <= 3 && // Back of hand (few fingers visible)
-                             handContour.aspectRatio > 0.5 && handContour.aspectRatio < 1.8 && // Reasonable shape
-                             handContour.openness < 0.6; // Not fully open (back of hand, not palm)
+    // TERIMA KASIH: Hand near chin/mouth area - EQUAL PRIORITY (flexible for back or palm)
+    const isTerimaPosition = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.85; // Wider mouth/chin zone
+    const isTerimaHand = handContour.fingerCount >= 1 && handContour.fingerCount <= 5 && // Any hand (1-5 fingers)
+                         handContour.aspectRatio > 0.4 && handContour.aspectRatio < 2.0 && // Flexible shape
+                         handContour.centerY > height * 0.3; // Middle-to-lower area (not forehead)
     
-    if (isTerimaPosition && isTerimaBackHand) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Back of hand at chin` });
+    if (isTerimaPosition && isTerimaHand) {
+      detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Hand at chin/mouth` });
       console.log('✅ TERIMA KASIH PRIMARY detection triggered!');
     }
     
