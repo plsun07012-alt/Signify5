@@ -2,7 +2,7 @@ import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local custom model
-// Supports basic words: "hai", "terima kasih", "ya", "tidak"
+// Supports basic words: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
 const MODEL_URL = '/model/';
 
 export class TeachableMachineModel {
@@ -171,12 +171,12 @@ export class BIMSignDetector {
   
   // Simple demo detection system with realistic BIM signs
   private simpleCounter: number = 0;
-  private simpleGestures: string[] = ['hai', 'terima kasih', 'ya', 'tidak'];
+  private simpleGestures: string[] = ['minum', 'rumah', 'sekolah', 'tandas'];
   private gestureDescriptions: Record<string, string> = {
-    'hai': 'Salute with palm facing front',
-    'terima kasih': 'One hand near mouth, back of hand facing front', 
-    'ya': 'Shaka sign with one hand',
-    'tidak': 'Index finger pointing upwards with one hand'
+    'minum': 'Drinking gesture with hand near mouth',
+    'rumah': 'House shape with hands forming roof', 
+    'sekolah': 'School sign with hands forming book',
+    'tandas': 'Toilet sign gesture'
   };
 
   constructor() {
@@ -301,19 +301,7 @@ export class BIMSignDetector {
     if (handShapeAnalysis.detectedGesture) {
       console.log('✅ Hand shape detected:', handShapeAnalysis.detectedGesture);
       
-      // Track movement patterns for TIDAK (pointing finger moving left-right)
-      if (handShapeAnalysis.detectedGesture === 'tidak') {
-        const movementPattern = this.detectPointingMovement(pixels, 320, 240);
-        if (movementPattern.isMovingLeftRight) {
-          console.log('☝️ TIDAK: Pointing finger with left-right movement confirmed');
-          return {
-            className: 'tidak',
-            probability: 0.95
-          };
-        }
-      }
-      
-      // For other gestures, return immediately when hand shape is detected
+      // Return detected gesture
       return {
         className: handShapeAnalysis.detectedGesture,
         probability: handShapeAnalysis.confidence
@@ -353,76 +341,65 @@ export class BIMSignDetector {
     // ACCURATE BIM DETECTION: Based on actual reference images from user
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // YA: Thumb + Pinky "Shaka" gesture (horizontal spread) - EQUAL FLEXIBILITY
-    const isYaShaka = (handContour.fingerCount >= 2 && handContour.fingerCount <= 4) && // 2-4 fingers visible
-                     handContour.aspectRatio > 0.9 && // Wide-ish shape (equally flexible as Hai)
-                     handContour.spreadRatio > 0.2; // Some spread between fingers (more relaxed)
+    // MINUM (Drink): Hand near mouth in drinking gesture
+    const isMinumPosition = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75; // Mouth area
+    const isMinumGesture = handContour.fingerCount >= 1 && handContour.fingerCount <= 5 && // Any hand shape
+                          handContour.aspectRatio > 0.4 && handContour.aspectRatio < 2.0; // Flexible shape
     
-    if (isYaShaka) {
-      detections.push({ gesture: 'Ya', confidence: 0.90, reason: `BIM: Shaka gesture detected` });
-      console.log('✅ YA PRIMARY detection triggered!');
+    if (isMinumPosition && isMinumGesture) {
+      detections.push({ gesture: 'minum', confidence: 0.90, reason: `BIM: Drinking gesture at mouth` });
+      console.log('✅ MINUM PRIMARY detection triggered!');
     }
     
-    // HAI: Open palm salute at forehead level - MORE FLEXIBLE
-    const isHaiForehead = handContour.centerY < height * 0.6; // Upper area (more flexible)
-    const isHaiPalm = handContour.fingerCount >= 3 && // 3+ fingers visible (more flexible)
-                     handContour.openness > 0.5 && // Open palm (more flexible)
-                     handContour.aspectRatio > 0.5 && handContour.aspectRatio < 1.8; // More flexible palm shape
+    // RUMAH (House): Hands forming roof/house shape - typically triangular or wide
+    const isRumahShape = handContour.fingerCount >= 2 && // 2+ fingers visible
+                        handContour.aspectRatio > 0.8 && handContour.aspectRatio < 1.5 && // Square-ish to wide shape
+                        handContour.centerY > height * 0.3 && handContour.centerY < height * 0.7; // Middle area
     
-    if (isHaiForehead && isHaiPalm) {
-      detections.push({ gesture: 'Hai', confidence: 0.90, reason: `BIM: Open palm salute at forehead` });
-      console.log('✅ HAI PRIMARY detection triggered!');
+    if (isRumahShape) {
+      detections.push({ gesture: 'rumah', confidence: 0.90, reason: `BIM: House/roof shape detected` });
+      console.log('✅ RUMAH PRIMARY detection triggered!');
     }
     
-    // TIDAK: Index finger pointing upward - Make more flexible
-    const isTidakPointing = (handContour.fingerCount >= 1 && handContour.fingerCount <= 3) && // 1-3 fingers visible
-                           handContour.height > handContour.width * 1.2 && // Tall shape (less strict)
-                           handContour.aspectRatio < 0.8; // Narrow pointing gesture (more flexible)
+    // SEKOLAH (School): Hands forming book shape - typically rectangular
+    const isSekolahShape = handContour.fingerCount >= 3 && // 3+ fingers visible
+                          handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.4 && // Rectangular shape
+                          handContour.openness > 0.4; // Open shape
     
-    // Check for movement pattern for TIDAK (pointing finger moving)
-    const tidakMovement = this.detectPointingMovement(pixels, width, height);
-    const hasMovement = tidakMovement.isMovingLeftRight;
-    
-    if (isTidakPointing) {
-      const confidence = hasMovement ? 0.92 : 0.90; // Equal confidence with others
-      const reason = hasMovement ? `BIM: Moving pointing finger` : `BIM: Pointing gesture detected`;
-      detections.push({ gesture: 'Tidak', confidence, reason });
-      console.log('✅ TIDAK PRIMARY detection triggered!');
+    if (isSekolahShape) {
+      detections.push({ gesture: 'sekolah', confidence: 0.90, reason: `BIM: School/book shape detected` });
+      console.log('✅ SEKOLAH PRIMARY detection triggered!');
     }
     
-    // TERIMA KASIH: Hand near chin/mouth area - EQUAL PRIORITY (flexible for back or palm)
-    const isTerimaPosition = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.85; // Wider mouth/chin zone
-    const isTerimaHand = handContour.fingerCount >= 1 && handContour.fingerCount <= 5 && // Any hand (1-5 fingers)
-                         handContour.aspectRatio > 0.4 && handContour.aspectRatio < 2.0 && // Flexible shape
-                         handContour.centerY > height * 0.3; // Middle-to-lower area (not forehead)
+    // TANDAS (Toilet): Specific toilet sign gesture
+    const isTandasGesture = (handContour.fingerCount >= 1 && handContour.fingerCount <= 3) && // 1-3 fingers visible
+                           handContour.aspectRatio < 1.5; // Compact gesture
     
-    if (isTerimaPosition && isTerimaHand) {
-      detections.push({ gesture: 'Terima Kasih', confidence: 0.90, reason: `BIM: Hand at chin/mouth` });
-      console.log('✅ TERIMA KASIH PRIMARY detection triggered!');
+    if (isTandasGesture && !isMinumPosition) {
+      detections.push({ gesture: 'tandas', confidence: 0.90, reason: `BIM: Toilet sign gesture` });
+      console.log('✅ TANDAS PRIMARY detection triggered!');
     }
     
     // FALLBACK DETECTION: More inclusive patterns for all gestures
     if (detections.length === 0) {
-      // YA detection - horizontal wide gesture
-      if ((handContour.fingerCount >= 2 && handContour.aspectRatio > 1.2) || 
-          (handContour.width > handContour.height && handContour.spreadRatio > 0.4)) {
-        detections.push({ gesture: 'Ya', confidence: 0.75, reason: 'BIM: Wide horizontal gesture (likely Ya)' });
+      // MINUM detection - hand near mouth area
+      if (handContour.centerY > height * 0.3 && handContour.centerY < height * 0.8) {
+        detections.push({ gesture: 'minum', confidence: 0.75, reason: 'BIM: Hand at mouth area (likely Minum)' });
       }
       
-      // TIDAK detection - tall narrow gesture  
-      else if ((handContour.fingerCount <= 2 && handContour.height > handContour.width * 1.2) || 
-               (handContour.aspectRatio < 0.8 && handContour.height > 20)) {
-        detections.push({ gesture: 'Tidak', confidence: 0.75, reason: 'BIM: Tall pointing gesture (likely Tidak)' });
+      // RUMAH detection - wide horizontal gesture  
+      else if (handContour.aspectRatio > 1.0 && handContour.width > handContour.height) {
+        detections.push({ gesture: 'rumah', confidence: 0.75, reason: 'BIM: Wide shape (likely Rumah)' });
       }
       
-      // HAI detection - upper area gesture
-      else if (handContour.centerY < height * 0.6 && handContour.fingerCount >= 3 && handContour.openness > 0.5) {
-        detections.push({ gesture: 'Hai', confidence: 0.75, reason: 'BIM: Upper area palm (likely Hai)' });
+      // SEKOLAH detection - rectangular open shape
+      else if (handContour.fingerCount >= 3 && handContour.openness > 0.4) {
+        detections.push({ gesture: 'sekolah', confidence: 0.75, reason: 'BIM: Open shape (likely Sekolah)' });
       }
       
-      // TERIMA KASIH detection - Any hand in broad mouth area that isn't other gestures
-      else if (handContour.centerY > height * 0.25 && handContour.centerY < height * 0.95) {
-        detections.push({ gesture: 'Terima Kasih', confidence: 0.75, reason: 'BIM: Hand gesture in mouth area (likely Terima Kasih)' });
+      // TANDAS detection - compact gesture
+      else if (handContour.fingerCount <= 3) {
+        detections.push({ gesture: 'tandas', confidence: 0.75, reason: 'BIM: Compact gesture (likely Tandas)' });
       }
     }
     
