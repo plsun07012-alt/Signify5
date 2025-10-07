@@ -82,8 +82,27 @@ export default function TrainingPage() {
     const saved = localStorage.getItem('bim-training-data');
     if (saved) {
       const data = JSON.parse(saved);
-      setTrainingData(data);
-      updateMetrics(data);
+      
+      // Check if data contains old gesture labels (Ya, Tidak, Terima Kasih, Hai)
+      const oldGestures = ['Ya', 'Tidak', 'Terima Kasih', 'Hai'];
+      const hasOldData = data.some((item: any) => oldGestures.includes(item.gesture));
+      
+      if (hasOldData) {
+        // Clear old incompatible training data
+        localStorage.removeItem('bim-training-data');
+        localStorage.removeItem('bim-last-trained');
+        localStorage.removeItem('bim-model-performance');
+        setTrainingData([]);
+        updateMetrics([]);
+        
+        toast({
+          title: "Training Data Cleared",
+          description: "Old training data has been removed for new sign words (Minum, Rumah, Sekolah, Tandas)",
+        });
+      } else {
+        setTrainingData(data);
+        updateMetrics(data);
+      }
     }
   };
 
