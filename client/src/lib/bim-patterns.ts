@@ -28,39 +28,39 @@ export class BIMPatternDetector {
   // Simple gesture patterns for BIM words
   private patterns: HandGesturePattern[] = [
     {
-      name: 'wave',
-      bimWord: 'hai',
+      name: 'drinking',
+      bimWord: 'minum',
       patterns: {
-        brightness: [0.3, 0.6, 0.3, 0.6], // Wave-like brightness changes
-        movement: 'horizontal',
-        duration: 2000
-      }
-    },
-    {
-      name: 'thumbs_up',
-      bimWord: 'ya',
-      patterns: {
-        brightness: [0.7, 0.8, 0.7], // Consistent high brightness for thumbs up
-        movement: 'stable',
+        brightness: [0.5, 0.6, 0.5], // Hand near mouth drinking motion
+        movement: 'vertical',
         duration: 1500
       }
     },
     {
-      name: 'head_shake',
-      bimWord: 'tidak',
+      name: 'house',
+      bimWord: 'rumah',
       patterns: {
-        brightness: [0.4, 0.3, 0.4, 0.3], // Side-to-side movement pattern
-        movement: 'horizontal',
+        brightness: [0.6, 0.7, 0.6], // Hands forming roof shape
+        movement: 'stable',
         duration: 2000
       }
     },
     {
-      name: 'bow',
-      bimWord: 'terima kasih',
+      name: 'school',
+      bimWord: 'sekolah',
       patterns: {
-        brightness: [0.6, 0.4, 0.6], // Bowing motion pattern
-        movement: 'vertical',
-        duration: 2500
+        brightness: [0.5, 0.6, 0.5], // Hands forming book shape
+        movement: 'stable',
+        duration: 2000
+      }
+    },
+    {
+      name: 'toilet',
+      bimWord: 'tandas',
+      patterns: {
+        brightness: [0.4, 0.5, 0.4], // Toilet sign gesture
+        movement: 'stable',
+        duration: 1500
       }
     }
   ];
