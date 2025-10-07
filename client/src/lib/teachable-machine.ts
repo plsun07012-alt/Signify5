@@ -1,9 +1,9 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local custom model
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine model
 // Supports basic words: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
-const MODEL_URL = '/model/';
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
@@ -140,23 +140,9 @@ export class TeachableMachineModel {
       console.error('Falling back to computer vision detection');
       return []; // Return empty array to fall back to CV
     } finally {
-      // Cleanup tensors aggressively
+      // Only dispose the input tensor we created
       if (tensor) {
         tensor.dispose();
-      }
-      
-      // Aggressive memory cleanup to prevent GPU overload
-      const memInfo = tf.memory();
-      if (memInfo.numTensors > 50) {
-        // Force cleanup of orphaned tensors
-        const tensors = tf.engine().state.registeredVariables;
-        Object.keys(tensors).forEach(key => {
-          try {
-            tensors[key].dispose();
-          } catch (e) {
-            // Ignore disposal errors
-          }
-        });
       }
     }
   }
