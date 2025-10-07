@@ -88,12 +88,25 @@ export class TeachableMachineModel {
       
       console.log(`🎯 CUSTOM model prediction took ${(endTime - startTime).toFixed(2)}ms`);
       
-      // Get the prediction data from your custom model
-      const predictionData = await modelOutput.data();
-      console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
-      
-      // Clean up memory immediately
-      modelOutput.dispose();
+      // Wrap data extraction in try-catch to debug the issue
+      let predictionData: Float32Array | Int32Array | Uint8Array;
+      try {
+        console.log('🎯 Attempting to get model output shape:', modelOutput.shape);
+        console.log('🎯 Model output dtype:', modelOutput.dtype);
+        
+        console.log('🎯 Calling modelOutput.data()...');
+        predictionData = await modelOutput.data();
+        console.log('🎯 Successfully got prediction data, length:', predictionData.length);
+        console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
+      } catch (dataError) {
+        console.error('🎯 FAILED to get modelOutput.data():', dataError);
+        console.error('🎯 Error type:', dataError instanceof Error ? dataError.constructor.name : typeof dataError);
+        console.error('🎯 Error message:', dataError instanceof Error ? dataError.message : String(dataError));
+        throw dataError;
+      } finally {
+        // Clean up memory
+        modelOutput.dispose();
+      }
       
       // Check if we have valid prediction data
       if (predictionData.length === 0) {
