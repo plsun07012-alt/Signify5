@@ -92,10 +92,8 @@ export class TeachableMachineModel {
       const predictionData = await modelOutput.data();
       console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
       
-      // Clean up memory
-      if (modelOutput && typeof modelOutput.dispose === 'function') {
-        modelOutput.dispose();
-      }
+      // Clean up memory immediately
+      modelOutput.dispose();
       
       // Check if we have valid prediction data
       if (predictionData.length === 0) {
@@ -123,7 +121,7 @@ export class TeachableMachineModel {
       const topResult = sortedResults[0];
       
       // Use a lower threshold for your custom model to be more responsive
-      if (topResult && topResult.probability > 0.2) {
+      if (topResult && topResult.probability > 0.15) {
         console.log(`🎯 CUSTOM model top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
@@ -142,14 +140,23 @@ export class TeachableMachineModel {
       console.error('Falling back to computer vision detection');
       return []; // Return empty array to fall back to CV
     } finally {
-      // Cleanup tensors
-      if (tensor && typeof tensor.dispose === 'function') {
+      // Cleanup tensors aggressively
+      if (tensor) {
         tensor.dispose();
       }
       
-      // Force garbage collection of GPU memory periodically
-      if (tf.memory().numTensors > 100) {
-        tf.disposeVariables();
+      // Aggressive memory cleanup to prevent GPU overload
+      const memInfo = tf.memory();
+      if (memInfo.numTensors > 50) {
+        // Force cleanup of orphaned tensors
+        const tensors = tf.engine().state.registeredVariables;
+        Object.keys(tensors).forEach(key => {
+          try {
+            tensors[key].dispose();
+          } catch (e) {
+            // Ignore disposal errors
+          }
+        });
       }
     }
   }
