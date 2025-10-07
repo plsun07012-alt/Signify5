@@ -50,6 +50,8 @@ export class TeachableMachineModel {
       console.log('Custom model TensorFlow version:', this.metadata.tfjsVersion);
     } catch (error) {
       console.error('Failed to load CUSTOM Teachable Machine model:', error);
+      console.error('Error message:', error instanceof Error ? error.message : String(error));
+      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
       console.error('Custom model URL attempted:', MODEL_URL);
       throw new Error('Failed to load custom sign language detection model');
     }
