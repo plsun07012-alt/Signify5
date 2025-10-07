@@ -131,7 +131,7 @@ export default function TrainingPage() {
       return;
     }
     
-    const dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    const dataUrl = canvas.toDataURL('image/jpeg', 0.6); // Lower quality to save space
     const newSample: TrainingData = {
       gesture: selectedGesture,
       imageData: dataUrl,
@@ -139,15 +139,47 @@ export default function TrainingPage() {
       quality
     };
     
-    const updated = [...trainingData, newSample];
+    // Limit samples per gesture to 30 to prevent storage overflow
+    const MAX_SAMPLES_PER_GESTURE = 30;
+    let updated = [...trainingData, newSample];
+    
+    const gestureCount = updated.filter(s => s.gesture === selectedGesture).length;
+    if (gestureCount > MAX_SAMPLES_PER_GESTURE) {
+      // Remove oldest sample of this gesture
+      const firstIndex = updated.findIndex(s => s.gesture === selectedGesture);
+      updated.splice(firstIndex, 1);
+    }
+    
     setTrainingData(updated);
     updateMetrics(updated);
-    localStorage.setItem('bim-training-data', JSON.stringify(updated));
     
-    toast({
-      title: "Sample Captured",
-      description: `Added ${selectedGesture} sample (Quality: ${(quality * 100).toFixed(0)}%)`,
-    });
+    // Try to save with error handling
+    try {
+      localStorage.setItem('bim-training-data', JSON.stringify(updated));
+      toast({
+        title: "Sample Captured",
+        description: `Added ${selectedGesture} sample (Quality: ${(quality * 100).toFixed(0)}%)`,
+      });
+    } catch (error) {
+      // Storage quota exceeded - remove oldest samples and try again
+      const reducedData = updated.slice(-80); // Keep only last 80 samples
+      setTrainingData(reducedData);
+      updateMetrics(reducedData);
+      
+      try {
+        localStorage.setItem('bim-training-data', JSON.stringify(reducedData));
+        toast({
+          title: "Sample Captured",
+          description: `Added ${selectedGesture} sample. Removed old samples to free space.`,
+        });
+      } catch {
+        toast({
+          title: "Storage Full",
+          description: "Cannot save more samples. Export your data and start fresh.",
+          variant: "destructive"
+        });
+      }
+    }
   };
 
   const analyzeImageQuality = (imageData: ImageData): number => {
