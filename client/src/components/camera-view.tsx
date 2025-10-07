@@ -78,7 +78,7 @@ export function CameraView({ isActive, onGestureDetected }: CameraViewProps) {
               height: `${stableDetection.bounds?.height || 40}%`,
             }}
           >
-            <div className="absolute -top-12 left-0 bg-green-400 text-black text-2xl font-bold px-4 py-2 rounded">
+            <div className="absolute -top-6 left-0 bg-green-400 text-black text-[15px] px-2 py-1 rounded">
               {stableDetection.gesture}
             </div>
           </div>
