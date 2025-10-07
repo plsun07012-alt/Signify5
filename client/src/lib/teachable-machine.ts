@@ -335,7 +335,7 @@ export class BIMSignDetector {
     
     if (!hasValidHand) {
       console.log('⚠️ No hand detected - skipping detection');
-      return null;
+      return { detectedGesture: null, confidence: 0 };
     }
     
     // ACCURATE BIM DETECTION: Based on actual reference images from user

@@ -241,7 +241,7 @@ export class AutomatedTrainingSystem {
         tf.layers.maxPooling2d({ poolSize: 2 }),
         
         // Global average pooling instead of flatten for efficiency
-        tf.layers.globalAveragePooling2d(),
+        tf.layers.globalAveragePooling2d({}),
         tf.layers.dropout({ rate: 0.4 }),
         
         // Output layer
