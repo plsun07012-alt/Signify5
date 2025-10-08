@@ -11,7 +11,7 @@ const MODEL_URL_2 = '/model2/';
 const LABEL_TRANSLATIONS: Record<string, string> = {
   'sorry': 'maaf',
   'sad': 'sedih',
-  'friend': 'rakan'
+  'friend': 'kawan'
 };
 
 export class TeachableMachineModel {
