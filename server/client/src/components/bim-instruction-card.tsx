@@ -24,8 +24,8 @@ export function BIMInstructionCard() {
     },
     {
       word: 'tandas',
-      description: 'Toilet sign gesture',
-      tips: 'Specific toilet sign gesture'
+      description: 'Toilet flushing gesture',
+      tips: 'fist at the side moving up and down, mimicking flushing motion'
     }
   ];
 
