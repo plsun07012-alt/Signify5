@@ -7,6 +7,13 @@ import { BIMPatternDetector } from './bim-patterns';
 const MODEL_URL_1 = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
 const MODEL_URL_2 = 'https://teachablemachine.withgoogle.com/models/5xoBkmEdK/';
 
+// Translation map for English to Malay labels
+const LABEL_TRANSLATIONS: Record<string, string> = {
+  'sorry': 'maaf',
+  'sad': 'sedih',
+  'friend': 'rakan'
+};
+
 export class TeachableMachineModel {
   private model1: tf.LayersModel | null = null;
   private metadata1: any = null;
@@ -87,10 +94,13 @@ export class TeachableMachineModel {
       const predictionData2 = await modelOutput2.data();
       modelOutput2.dispose();
       
-      const results2 = Array.from(predictionData2).map((probability, index) => ({
-        className: this.metadata2.labels[index],
-        probability: Number(probability)
-      }));
+      const results2 = Array.from(predictionData2).map((probability, index) => {
+        const originalLabel = this.metadata2.labels[index];
+        return {
+          className: LABEL_TRANSLATIONS[originalLabel] || originalLabel,
+          probability: Number(probability)
+        };
+      });
       
       // Combine results from both models
       const allResults = [...results1, ...results2];
