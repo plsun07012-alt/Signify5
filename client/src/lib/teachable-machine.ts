@@ -94,9 +94,11 @@ export class TeachableMachineModel {
         console.log('🎯 Attempting to get model output shape:', modelOutput.shape);
         console.log('🎯 Model output dtype:', modelOutput.dtype);
         
-        console.log('🎯 Calling modelOutput.data()...');
-        predictionData = await modelOutput.data();
-        console.log('🎯 Successfully got prediction data, length:', predictionData.length);
+        console.log('🎯 Calling modelOutput.array()...');
+        const predictionArray = await modelOutput.array() as number[][];
+        console.log('🎯 Successfully got prediction array');
+        predictionData = new Float32Array(predictionArray[0]);
+        console.log('🎯 Prediction data length:', predictionData.length);
         console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
       } catch (dataError) {
         console.error('🎯 FAILED to get modelOutput.data():', dataError);
