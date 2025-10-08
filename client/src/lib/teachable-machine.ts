@@ -3,9 +3,9 @@ import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine models
 // Model 1: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
-// Model 2: 4 additional BIM words
+// Model 2: 4 additional BIM words (retrained version with better "sakit perut" detection)
 const MODEL_URL_1 = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
-const MODEL_URL_2 = 'https://teachablemachine.withgoogle.com/models/5xoBkmEdK/';
+const MODEL_URL_2 = '/model2/';
 
 // Translation map for English to Malay labels
 const LABEL_TRANSLATIONS: Record<string, string> = {
