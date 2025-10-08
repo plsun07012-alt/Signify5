@@ -1,67 +1,59 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine model
-// Supports basic words: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine models
+// Model 1: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
+// Model 2: 4 additional BIM words
+const MODEL_URL_1 = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
+const MODEL_URL_2 = 'https://teachablemachine.withgoogle.com/models/5xoBkmEdK/';
 
 export class TeachableMachineModel {
-  private model: tf.LayersModel | null = null;
-  private metadata: any = null;
+  private model1: tf.LayersModel | null = null;
+  private metadata1: any = null;
+  private model2: tf.LayersModel | null = null;
+  private metadata2: any = null;
 
   async loadModel(): Promise<void> {
     try {
-      console.log('Loading CUSTOM Teachable Machine model from:', MODEL_URL);
-      
       // Ensure TensorFlow.js is ready
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
-      // Test if we can fetch the files first
-      console.log('Testing custom model file access...');
-      const modelResponse = await fetch(MODEL_URL + 'model.json', { method: 'HEAD' });
-      const metadataResponse = await fetch(MODEL_URL + 'metadata.json', { method: 'HEAD' });
-      
-      console.log('Custom model file status:', modelResponse.status);
-      console.log('Custom metadata file status:', metadataResponse.status);
-      
-      if (!modelResponse.ok || !metadataResponse.ok) {
-        throw new Error(`Custom model files not accessible: model=${modelResponse.status}, metadata=${metadataResponse.status}`);
-      }
-      
-      // Load the custom model
-      this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
+      // Load Model 1 (First 4 BIM words)
+      console.log('Loading Model 1 from:', MODEL_URL_1);
+      this.model1 = await tf.loadLayersModel(MODEL_URL_1 + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Custom model loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Model 1 loading progress:', Math.round(fraction * 100) + '%');
         }
       });
+      const metadataFetch1 = await fetch(MODEL_URL_1 + 'metadata.json');
+      this.metadata1 = await metadataFetch1.json();
+      console.log('✅ Model 1 loaded! Labels:', this.metadata1.labels);
       
-      // Load metadata for the custom model
-      const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
-      if (!metadataFetch.ok) {
-        throw new Error(`Failed to fetch custom metadata: ${metadataFetch.status}`);
-      }
-      this.metadata = await metadataFetch.json();
+      // Load Model 2 (Additional 4 BIM words)
+      console.log('Loading Model 2 from:', MODEL_URL_2);
+      this.model2 = await tf.loadLayersModel(MODEL_URL_2 + 'model.json', {
+        onProgress: (fraction) => {
+          console.log('Model 2 loading progress:', Math.round(fraction * 100) + '%');
+        }
+      });
+      const metadataFetch2 = await fetch(MODEL_URL_2 + 'metadata.json');
+      this.metadata2 = await metadataFetch2.json();
+      console.log('✅ Model 2 loaded! Labels:', this.metadata2.labels);
       
-      console.log('🎯 CUSTOM Teachable Machine model loaded successfully!');
-      console.log('Custom model labels:', this.metadata.labels);
-      console.log('Custom model input shape:', this.model.inputs[0].shape);
-      console.log('Custom model output shape:', this.model.outputs[0].shape);
-      console.log('Custom model TensorFlow version:', this.metadata.tfjsVersion);
+      console.log('🎯 All models loaded successfully! Total words:', this.metadata1.labels.length + this.metadata2.labels.length);
     } catch (error) {
-      console.error('Failed to load CUSTOM Teachable Machine model:', error);
+      console.error('Failed to load Teachable Machine models:', error);
       console.error('Error message:', error instanceof Error ? error.message : String(error));
-      console.error('Error stack:', error instanceof Error ? error.stack : 'No stack trace');
-      console.error('Custom model URL attempted:', MODEL_URL);
-      throw new Error('Failed to load custom sign language detection model');
+      throw new Error('Failed to load sign language detection models');
     }
   }
 
   async predict(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number }[]> {
-    if (!this.model || !this.metadata) {
-      console.log('Model state:', !!this.model);
-      console.log('Metadata state:', !!this.metadata);
-      throw new Error('Model not loaded');
+    if (!this.model1 || !this.metadata1 || !this.model2 || !this.metadata2) {
+      console.log('Model 1 state:', !!this.model1);
+      console.log('Model 2 state:', !!this.model2);
+      throw new Error('Models not loaded');
     }
 
     let tensor: tf.Tensor | null = null;
@@ -71,76 +63,58 @@ export class TeachableMachineModel {
       // Wait for backend to be ready first
       await tf.ready();
       
-      // Create tensor from image with proper preprocessing for your custom Teachable Machine model
+      // Create tensor from image with proper preprocessing
       tensor = tf.browser.fromPixels(imageElement)
-        .resizeBilinear([224, 224]) // Your custom model expects 224x224
+        .resizeBilinear([224, 224])
         .toFloat()
-        .div(255.0) // Normalize to 0-1 range
-        .expandDims(0); // Add batch dimension [1, 224, 224, 3]
+        .div(255.0)
+        .expandDims(0);
       
-      console.log('🎯 CUSTOM MODEL - Tensor shape:', tensor.shape);
-
-      // Execute your custom model with the tensor
-      console.log('🚀 Making prediction with CUSTOM model...');
-      const startTime = performance.now();
-      const modelOutput = this.model.predict(tensor) as tf.Tensor;
-      const endTime = performance.now();
+      console.log('🎯 Running predictions on both models...');
       
-      console.log(`🎯 CUSTOM model prediction took ${(endTime - startTime).toFixed(2)}ms`);
+      // Run Model 1 predictions
+      const modelOutput1 = this.model1.predict(tensor) as tf.Tensor;
+      const predictionData1 = await modelOutput1.data();
+      modelOutput1.dispose();
       
-      // Get the prediction data from your custom model
-      const predictionData = await modelOutput.data();
-      console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
-      
-      // Clean up memory immediately
-      modelOutput.dispose();
-      
-      // Check if we have valid prediction data
-      if (predictionData.length === 0) {
-        console.log('Empty prediction array returned from model');
-        return [];
-      }
-      
-      // Validate against expected labels
-      const expectedLength = this.metadata.labels.length;
-      if (predictionData.length !== expectedLength) {
-        console.log(`Length mismatch: got ${predictionData.length}, expected ${expectedLength}`);
-        return [];
-      }
-
-      // Convert to readable results from your custom model
-      const results = Array.from(predictionData).map((probability, index) => ({
-        className: this.metadata.labels[index],
+      const results1 = Array.from(predictionData1).map((probability, index) => ({
+        className: this.metadata1.labels[index],
         probability: Number(probability)
       }));
+      
+      // Run Model 2 predictions
+      const modelOutput2 = this.model2.predict(tensor) as tf.Tensor;
+      const predictionData2 = await modelOutput2.data();
+      modelOutput2.dispose();
+      
+      const results2 = Array.from(predictionData2).map((probability, index) => ({
+        className: this.metadata2.labels[index],
+        probability: Number(probability)
+      }));
+      
+      // Combine results from both models
+      const allResults = [...results1, ...results2];
+      
+      console.log('🎯 Model 1:', results1.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+      console.log('🎯 Model 2:', results2.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      console.log('🎯 CUSTOM model predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
-
-      // Find the highest confidence prediction from your custom model
-      const sortedResults = results.sort((a, b) => b.probability - a.probability);
+      // Find the highest confidence prediction across all models
+      const sortedResults = allResults.sort((a, b) => b.probability - a.probability);
       const topResult = sortedResults[0];
       
-      // Use a lower threshold for your custom model to be more responsive
+      // Use a lower threshold to be more responsive
       if (topResult && topResult.probability > 0.15) {
-        console.log(`🎯 CUSTOM model top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
       
-      console.log('🎯 CUSTOM model: No confident predictions found');
+      console.log('🎯 No confident predictions found');
       return [];
     } catch (error) {
-      console.error('🎯 CUSTOM ML Prediction failed:', error);
-      console.error('Error details:', JSON.stringify(error));
-      console.error('Error message:', (error as any)?.message || 'Unknown error');
-      console.error('Error stack:', (error as any)?.stack || 'No stack trace');
-      console.error('TensorFlow backend:', tf.getBackend());
-      console.error('Model loaded state:', !!this.model);
-      console.error('Metadata loaded state:', !!this.metadata);
-      console.error('GPU memory info:', tf.memory());
+      console.error('🎯 ML Prediction failed:', error);
       console.error('Falling back to computer vision detection');
-      return []; // Return empty array to fall back to CV
+      return [];
     } finally {
-      // Only dispose the input tensor we created
       if (tensor) {
         tensor.dispose();
       }
@@ -148,7 +122,8 @@ export class TeachableMachineModel {
   }
 
   isLoaded(): boolean {
-    return this.model !== null && this.metadata !== null;
+    return this.model1 !== null && this.metadata1 !== null && 
+           this.model2 !== null && this.metadata2 !== null;
   }
 }
 
