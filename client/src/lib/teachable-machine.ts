@@ -102,19 +102,31 @@ export class TeachableMachineModel {
         };
       });
       
-      // Combine results from both models
-      const allResults = [...results1, ...results2];
-      
       console.log('🎯 Model 1:', results1.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
       console.log('🎯 Model 2:', results2.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // Find the highest confidence prediction across all models
-      const sortedResults = allResults.sort((a, b) => b.probability - a.probability);
-      const topResult = sortedResults[0];
+      // Prioritize Model 1 (core BIM words) to avoid conflicts
+      const topModel1 = results1.sort((a, b) => b.probability - a.probability)[0];
+      const topModel2 = results2.sort((a, b) => b.probability - a.probability)[0];
       
-      // Use a lower threshold to be more responsive
+      // If Model 1 has decent confidence (>30%), use it - these are the core words
+      if (topModel1 && topModel1.probability > 0.30) {
+        console.log(`🎯 Using Model 1 (core words): ${topModel1.className} (${(topModel1.probability * 100).toFixed(1)}%)`);
+        return [topModel1];
+      }
+      
+      // If Model 1 is low confidence, check Model 2
+      if (topModel2 && topModel2.probability > 0.40) {
+        console.log(`🎯 Using Model 2: ${topModel2.className} (${(topModel2.probability * 100).toFixed(1)}%)`);
+        return [topModel2];
+      }
+      
+      // If both are low confidence, pick the highest overall
+      const allResults = [...results1, ...results2];
+      const topResult = allResults.sort((a, b) => b.probability - a.probability)[0];
+      
       if (topResult && topResult.probability > 0.15) {
-        console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        console.log(`🎯 Top prediction (low confidence): ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
       
