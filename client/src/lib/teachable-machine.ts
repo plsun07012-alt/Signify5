@@ -1,7 +1,7 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine URL
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine model
 // Supports basic words: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
 const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
 
@@ -88,27 +88,12 @@ export class TeachableMachineModel {
       
       console.log(`🎯 CUSTOM model prediction took ${(endTime - startTime).toFixed(2)}ms`);
       
-      // Wrap data extraction in try-catch to debug the issue
-      let predictionData: Float32Array | Int32Array | Uint8Array;
-      try {
-        console.log('🎯 Attempting to get model output shape:', modelOutput.shape);
-        console.log('🎯 Model output dtype:', modelOutput.dtype);
-        
-        console.log('🎯 Calling modelOutput.array()...');
-        const predictionArray = await modelOutput.array() as number[][];
-        console.log('🎯 Successfully got prediction array');
-        predictionData = new Float32Array(predictionArray[0]);
-        console.log('🎯 Prediction data length:', predictionData.length);
-        console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
-      } catch (dataError) {
-        console.error('🎯 FAILED to get modelOutput.data():', dataError);
-        console.error('🎯 Error type:', dataError instanceof Error ? dataError.constructor.name : typeof dataError);
-        console.error('🎯 Error message:', dataError instanceof Error ? dataError.message : String(dataError));
-        throw dataError;
-      } finally {
-        // Clean up memory
-        modelOutput.dispose();
-      }
+      // Get the prediction data from your custom model
+      const predictionData = await modelOutput.data();
+      console.log('🎯 CUSTOM model raw predictions:', Array.from(predictionData));
+      
+      // Clean up memory immediately
+      modelOutput.dispose();
       
       // Check if we have valid prediction data
       if (predictionData.length === 0) {
