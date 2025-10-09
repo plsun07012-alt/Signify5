@@ -266,7 +266,7 @@ export class AutomatedTrainingSystem {
     const images: tf.Tensor[] = [];
     const labels: number[] = [];
     
-    const labelMap = { 'Minum': 0, 'Rumah': 1, 'Sekolah': 2, 'Tandas': 3 };
+    const labelMap = { 'Tolong': 0, 'Bantu': 1, 'Keluarga': 2, 'Sakit': 3 };
     
     for (const sample of data) {
       const img = new Image();

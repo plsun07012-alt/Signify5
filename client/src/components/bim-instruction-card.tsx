@@ -8,24 +8,24 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'minum',
-      description: 'Drinking gesture with hand near mouth',
-      tips: 'Hand positioned near mouth, mimicking drinking motion'
+      word: 'tolong',
+      description: 'Help gesture with hands',
+      tips: 'Hands positioned to indicate need for help or assistance'
     },
     {
-      word: 'rumah',
-      description: 'House/roof shape formed with hands',
-      tips: 'Hands forming triangular roof or house shape'
+      word: 'bantu',
+      description: 'Assist/support gesture',
+      tips: 'Hands showing supportive or helping motion'
     },
     {
-      word: 'sekolah',
-      description: 'Book shape formed with hands',
-      tips: 'Hands forming open book shape, rectangular gesture'
+      word: 'keluarga',
+      description: 'Family gesture',
+      tips: 'Hand gestures representing family or group'
     },
     {
-      word: 'tandas',
-      description: 'Toilet sign gesture',
-      tips: 'Specific toilet sign gesture'
+      word: 'sakit',
+      description: 'Sick/pain gesture',
+      tips: 'Hands indicating illness or pain'
     }
   ];
 
@@ -71,7 +71,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: minum, rumah, sekolah, tandas</li>
+                <li>• Target signs: tolong, bantu, keluarga, sakit</li>
               </ul>
             </div>
           </div>
