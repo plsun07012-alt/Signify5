@@ -27,15 +27,33 @@ export function useTextToSpeech() {
       
       // Use Malay language for BIM words, fallback to English
       const malayWords = ['makan', 'cinta', 'sakit kepala', 'kerja'];
-      if (malayWords.includes(text.toLowerCase())) {
+      const isMalayWord = malayWords.includes(text.toLowerCase());
+      
+      if (isMalayWord) {
         utterance.lang = 'ms-MY'; // Malaysian Malay language
+        
+        // Try to find and use the best Malay voice
+        const voices = speechSynthesis.getVoices();
+        const malayVoice = voices.find(voice => 
+          voice.lang.startsWith('ms') || voice.lang.includes('MY') || voice.lang.includes('Malay')
+        );
+        
+        if (malayVoice) {
+          utterance.voice = malayVoice;
+          console.log('Using Malay voice:', malayVoice.name);
+        } else {
+          console.log('No specific Malay voice found, using default ms-MY');
+        }
+        
+        utterance.rate = 0.7; // Slower for clear Malay pronunciation
+        utterance.pitch = 1.0;
+        utterance.volume = 1.0;
       } else {
         utterance.lang = 'en-US';
+        utterance.rate = 0.8;
+        utterance.pitch = 1;
+        utterance.volume = 0.8;
       }
-      
-      utterance.rate = 0.8; // Slightly slower for clarity
-      utterance.pitch = 1;
-      utterance.volume = 0.8;
 
       utterance.onstart = () => {
         setIsSpeaking(true);

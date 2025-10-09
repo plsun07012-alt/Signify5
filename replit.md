@@ -28,7 +28,14 @@ Preferred communication style: Simple, everyday language.
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
 - **Supported BIM Words**: "makan" (eat), "cinta" (love), "sakit kepala" (headache), "kerja" (work)
 - **Speech Recognition**: Web Speech API (browser native)
-- **Text-to-Speech**: Web Speech Synthesis API (browser native)
+- **Text-to-Speech**: Web Speech Synthesis API with Malaysian Malay (ms-MY) voices
+
+### BIM Gesture Reference Videos
+Official BIM demonstration videos for pronunciation and gesture reference:
+- **Makan** (Eat): https://youtu.be/TjRPpGqBfDM
+- **Cinta** (Love): https://youtu.be/6-uLC9vG8EA
+- **Sakit Kepala** (Headache): https://youtu.be/rVxNK6IEoQM
+- **Kerja** (Work): https://youtu.be/Muceon7TKGQ
 
 ## Key Components
 
