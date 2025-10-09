@@ -56,10 +56,15 @@ export class TeachableMachineModel {
         .expandDims(0);
       
       console.log('🎯 Running prediction...');
+      console.log('🎯 Tensor shape:', tensor.shape);
+      console.log('🎯 Model input shape:', this.model.inputs[0].shape);
       
       // Run model prediction
       const modelOutput = this.model.predict(tensor) as tf.Tensor;
+      console.log('🎯 Model output shape:', modelOutput.shape);
+      
       const predictionData = await modelOutput.data();
+      console.log('🎯 Prediction data length:', predictionData.length);
       modelOutput.dispose();
       
       const results = Array.from(predictionData).map((probability, index) => ({
