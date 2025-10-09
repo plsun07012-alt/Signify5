@@ -2,7 +2,7 @@ import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine model
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/p2nRUBxGj/';
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/fkHbg8MOl/';
 
 // No translation needed - model already outputs Malay labels
 
@@ -114,10 +114,10 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'tolong': 'Help gesture',
-    'bantu': 'Assist gesture',
-    'keluarga': 'Family gesture',
-    'sakit': 'Sick/pain gesture'
+    'makan': 'Eat gesture',
+    'cinta': 'Love gesture',
+    'sakit kepala': 'Headache gesture',
+    'kerja': 'Work gesture'
   };
 
   constructor() {

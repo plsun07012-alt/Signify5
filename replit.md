@@ -2,7 +2,7 @@
 
 ## Overview
 
-Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "tolong", "bantu", "keluarga", and "sakit". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
+Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "makan", "cinta", "sakit kepala", and "kerja". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
 
 ## User Preferences
 
@@ -26,16 +26,9 @@ Preferred communication style: Simple, everyday language.
 
 ### AI/ML Integration
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Supported BIM Words**: "tolong", "bantu", "keluarga", "sakit"
+- **Supported BIM Words**: "makan" (eat), "cinta" (love), "sakit kepala" (headache), "kerja" (work)
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)
-
-### BIM Gesture Reference Videos
-Official demonstration videos for each supported BIM gesture:
-- **Tolong** (Help): https://youtu.be/zNepdgOs_Mg
-- **Bantu** (Assist): https://youtu.be/NV1FIqb3k-0
-- **Keluarga** (Family): https://youtu.be/p32Gtmyz2Fs
-- **Sakit** (Sick): https://youtu.be/79BukMngSK4
 
 ## Key Components
 
@@ -119,17 +112,14 @@ Official demonstration videos for each supported BIM gesture:
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
 
 ## Recent Changes
-- **October 9, 2025 - GESTURE SET UPDATE**: Completely replaced old BIM gesture set with new gestures
-- Replaced dual-model architecture with single-model system using new Teachable Machine URL
-- Implemented automatic localStorage cleanup on app startup to remove old training data
-- Deleted old model2 directory and removed all legacy model files
-- **New Gesture Set**: Changed from 8 gestures (Minum, Rumah, Sekolah, Tandas, Maaf, Sedih, Rakan, Sakit Perut) to 4 new gestures:
-  - **TOLONG** (Help): Help gesture with hands
-  - **BANTU** (Assist): Assist/support gesture
-  - **KELUARGA** (Family): Family gesture
-  - **SAKIT** (Sick): Sick/pain gesture
-- Updated all gesture references across 7 files with consistent label mappings (Tolong=0, Bantu=1, Keluarga=2, Sakit=3)
-- Model URL: https://teachablemachine.withgoogle.com/models/p2nRUBxGj/
-- Training data from old gestures automatically cleared on first app load
+- **October 9, 2025 - LATEST GESTURE SET UPDATE**: Updated to user's custom-trained model with new gesture set
+- **New Gesture Set**: 4 custom gestures trained by user:
+  - **MAKAN** (Eat): Hand gesture indicating eating or food
+  - **CINTA** (Love): Hand gesture expressing love or affection
+  - **SAKIT KEPALA** (Headache): Hand gesture showing headache or head pain
+  - **KERJA** (Work): Hand gesture representing work or working
+- Updated all gesture references across application components with new label mappings (Makan=0, Cinta=1, Sakit Kepala=2, Kerja=3)
+- Model URL: https://teachablemachine.withgoogle.com/models/fkHbg8MOl/
+- Training data from old gestures automatically cleared on app load
 - All UI components, instructions, and TTS updated to reflect new gesture set
-- Computer vision fallback patterns reconfigured for new gesture types
+- Enhanced debugging with detailed tensor shape and prediction logging
