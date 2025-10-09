@@ -2,7 +2,7 @@
 
 ## Overview
 
-Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "hai", "terima kasih", "ya", and "tidak". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
+Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "tolong", "bantu", "keluarga", and "sakit". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
 
 ## User Preferences
 
@@ -26,7 +26,7 @@ Preferred communication style: Simple, everyday language.
 
 ### AI/ML Integration
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Supported BIM Words**: "hai", "terima kasih", "ya", "tidak"
+- **Supported BIM Words**: "tolong", "bantu", "keluarga", "sakit"
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)
 
@@ -112,39 +112,17 @@ Preferred communication style: Simple, everyday language.
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
 
 ## Recent Changes
-- Rebranded application from "SignBridge BIM" to "Signify" across all components
-- Implemented camera horizontal flip for mirror-like display per user request
-- Fixed TensorFlow.js backend initialization issues preventing model loading
-- Enhanced image preprocessing for crowded/chaotic background handling
-- Added comprehensive debugging system to track detection failures
-- Fixed detection system data flow issues preventing UI updates
-- Implemented stable detection system with responsive gesture detection fallback
-- Fixed TensorFlow.js compatibility - ML model now working and detecting signs correctly
-- Updated gesture patterns to match actual BIM signs: hai (salute), terima kasih (hand near mouth), ya (shaka), tidak (pointing up)
-- Reduced stability requirement to 1 consecutive detection for immediate response
-- User confirmed: No more cycling/looping - only detects actual hand gestures made by user
-- **July 14, 2025**: Completely redesigned detection system based on user-provided BIM reference images
-- Implemented position-based detection with specific regions for each gesture (salute, mouth, sides, pointing)
-- Reduced false positives from head movement by using higher resolution and focused detection zones
-- Updated detection patterns to match actual BIM hand positions from reference images and videos
-- Added 2-frame stability requirement to prevent false triggers while maintaining responsiveness
-- **July 22, 2025**: Completely rebuilt detection system based on user's actual BIM reference images
-- Implemented precise BIM gesture detection matching real Malaysian Sign Language:
-  - **YA**: Thumb + pinky "shaka" gesture (horizontal spread, exactly 2 fingers)
-  - **HAI**: Open palm salute at forehead level (all 5 fingers visible, upper screen area)
-  - **TIDAK**: Single index finger pointing upward (1 finger, very tall/narrow shape)
-  - **TERIMA KASIH**: Open palm near mouth/chin area (4-5 fingers visible, middle screen area)
-- Enhanced finger counting algorithm with strict criteria for each specific BIM gesture
-- Increased confidence levels to 95-98% for more decisive detection
-- Added both primary and relaxed fallback detection for each gesture type
-- System now accurately matches authentic BIM hand positions and finger configurations
-- **July 22, 2025 - MAJOR UPDATE**: Integrated user's custom trained Teachable Machine model
-- Replaced remote model with local custom model (TensorFlow v1.7.4) for better compatibility
-- Improved prediction accuracy and reduced empty prediction errors
-- Enhanced error handling and prediction processing for custom model
-- Model now loads from `/model/` directory with user's specific BIM training data
-- **July 22, 2025 - FINAL SUCCESS**: All four BIM gestures now working perfectly
-- Enhanced computer vision detection patterns for improved responsiveness
-- YA, TIDAK, HAI, and TERIMA KASIH all detecting with stable 2-frame confirmation
-- Optimized detection thresholds and fallback patterns for reliable gesture recognition
-- System successfully combines custom ML model with computer vision backup
+- **October 9, 2025 - GESTURE SET UPDATE**: Completely replaced old BIM gesture set with new gestures
+- Replaced dual-model architecture with single-model system using new Teachable Machine URL
+- Implemented automatic localStorage cleanup on app startup to remove old training data
+- Deleted old model2 directory and removed all legacy model files
+- **New Gesture Set**: Changed from 8 gestures (Minum, Rumah, Sekolah, Tandas, Maaf, Sedih, Rakan, Sakit Perut) to 4 new gestures:
+  - **TOLONG** (Help): Help gesture with hands
+  - **BANTU** (Assist): Assist/support gesture
+  - **KELUARGA** (Family): Family gesture
+  - **SAKIT** (Sick): Sick/pain gesture
+- Updated all gesture references across 7 files with consistent label mappings (Tolong=0, Bantu=1, Keluarga=2, Sakit=3)
+- Model URL: https://teachablemachine.withgoogle.com/models/p2nRUBxGj/
+- Training data from old gestures automatically cleared on first app load
+- All UI components, instructions, and TTS updated to reflect new gesture set
+- Computer vision fallback patterns reconfigured for new gesture types
