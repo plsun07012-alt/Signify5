@@ -1,24 +1,14 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine models
-// Model 1: "minum" (drink), "rumah" (house), "sekolah" (school), "tandas" (toilet)
-// Model 2: 4 additional BIM words (retrained version with better "sakit perut" detection)
-const MODEL_URL_1 = 'https://teachablemachine.withgoogle.com/models/GTyfoP1E_/';
-const MODEL_URL_2 = '/model2/';
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Teachable Machine model
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/p2nRUBxGj/';
 
-// Translation map for English to Malay labels
-const LABEL_TRANSLATIONS: Record<string, string> = {
-  'sorry': 'maaf',
-  'sad': 'sedih',
-  'friend': 'kawan'
-};
+// No translation needed - model already outputs Malay labels
 
 export class TeachableMachineModel {
-  private model1: tf.LayersModel | null = null;
-  private metadata1: any = null;
-  private model2: tf.LayersModel | null = null;
-  private metadata2: any = null;
+  private model: tf.LayersModel | null = null;
+  private metadata: any = null;
 
   async loadModel(): Promise<void> {
     try {
@@ -26,41 +16,29 @@ export class TeachableMachineModel {
       await tf.ready();
       console.log('TensorFlow.js backend ready:', tf.getBackend());
       
-      // Load Model 1 (First 4 BIM words)
-      console.log('Loading Model 1 from:', MODEL_URL_1);
-      this.model1 = await tf.loadLayersModel(MODEL_URL_1 + 'model.json', {
+      // Load the new BIM model
+      console.log('Loading BIM model from:', MODEL_URL);
+      this.model = await tf.loadLayersModel(MODEL_URL + 'model.json', {
         onProgress: (fraction) => {
-          console.log('Model 1 loading progress:', Math.round(fraction * 100) + '%');
+          console.log('Model loading progress:', Math.round(fraction * 100) + '%');
         }
       });
-      const metadataFetch1 = await fetch(MODEL_URL_1 + 'metadata.json');
-      this.metadata1 = await metadataFetch1.json();
-      console.log('✅ Model 1 loaded! Labels:', this.metadata1.labels);
+      const metadataFetch = await fetch(MODEL_URL + 'metadata.json');
+      this.metadata = await metadataFetch.json();
+      console.log('✅ Model loaded! Labels:', this.metadata.labels);
       
-      // Load Model 2 (Additional 4 BIM words)
-      console.log('Loading Model 2 from:', MODEL_URL_2);
-      this.model2 = await tf.loadLayersModel(MODEL_URL_2 + 'model.json', {
-        onProgress: (fraction) => {
-          console.log('Model 2 loading progress:', Math.round(fraction * 100) + '%');
-        }
-      });
-      const metadataFetch2 = await fetch(MODEL_URL_2 + 'metadata.json');
-      this.metadata2 = await metadataFetch2.json();
-      console.log('✅ Model 2 loaded! Labels:', this.metadata2.labels);
-      
-      console.log('🎯 All models loaded successfully! Total words:', this.metadata1.labels.length + this.metadata2.labels.length);
+      console.log('🎯 Model loaded successfully! Total gestures:', this.metadata.labels.length);
     } catch (error) {
-      console.error('Failed to load Teachable Machine models:', error);
+      console.error('Failed to load Teachable Machine model:', error);
       console.error('Error message:', error instanceof Error ? error.message : String(error));
-      throw new Error('Failed to load sign language detection models');
+      throw new Error('Failed to load sign language detection model');
     }
   }
 
   async predict(imageElement: HTMLVideoElement | HTMLImageElement): Promise<{ className: string; probability: number }[]> {
-    if (!this.model1 || !this.metadata1 || !this.model2 || !this.metadata2) {
-      console.log('Model 1 state:', !!this.model1);
-      console.log('Model 2 state:', !!this.model2);
-      throw new Error('Models not loaded');
+    if (!this.model || !this.metadata) {
+      console.log('Model state:', !!this.model);
+      throw new Error('Model not loaded');
     }
 
     let tensor: tf.Tensor | null = null;
@@ -77,48 +55,25 @@ export class TeachableMachineModel {
         .div(255.0)
         .expandDims(0);
       
-      console.log('🎯 Running predictions on both models...');
+      console.log('🎯 Running prediction...');
       
-      // Run Model 1 predictions
-      const modelOutput1 = this.model1.predict(tensor) as tf.Tensor;
-      const predictionData1 = await modelOutput1.data();
-      modelOutput1.dispose();
+      // Run model prediction
+      const modelOutput = this.model.predict(tensor) as tf.Tensor;
+      const predictionData = await modelOutput.data();
+      modelOutput.dispose();
       
-      const results1 = Array.from(predictionData1).map((probability, index) => ({
-        className: this.metadata1.labels[index],
+      const results = Array.from(predictionData).map((probability, index) => ({
+        className: this.metadata.labels[index],
         probability: Number(probability)
       }));
       
-      // Run Model 2 predictions
-      const modelOutput2 = this.model2.predict(tensor) as tf.Tensor;
-      const predictionData2 = await modelOutput2.data();
-      modelOutput2.dispose();
-      
-      const results2 = Array.from(predictionData2).map((probability, index) => {
-        const originalLabel = this.metadata2.labels[index];
-        return {
-          className: LABEL_TRANSLATIONS[originalLabel] || originalLabel,
-          probability: Number(probability)
-        };
-      });
-      
-      console.log('🎯 Model 1:', results1.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
-      console.log('🎯 Model 2:', results2.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
+      console.log('🎯 Predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
-      // Sort both models and get top predictions
-      const sorted1 = [...results1].sort((a, b) => b.probability - a.probability);
-      const sorted2 = [...results2].sort((a, b) => b.probability - a.probability);
-      const topModel1 = sorted1[0];
-      const topModel2 = sorted2[0];
-      
-      // Always pick the highest confidence prediction across BOTH models
-      // This gives equal priority to all 8 gestures
-      const allResults = [...results1, ...results2];
-      const topResult = allResults.sort((a, b) => b.probability - a.probability)[0];
+      // Get top prediction
+      const topResult = results.sort((a, b) => b.probability - a.probability)[0];
       
       if (topResult && topResult.probability > 0.15) {
-        const source = results1.some(r => r.className === topResult.className) ? 'Model 1' : 'Model 2';
-        console.log(`🎯 Top prediction (${source}): ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
+        console.log(`🎯 Top prediction: ${topResult.className} (${(topResult.probability * 100).toFixed(1)}%)`);
         return [topResult];
       }
       
@@ -136,8 +91,7 @@ export class TeachableMachineModel {
   }
 
   isLoaded(): boolean {
-    return this.model1 !== null && this.metadata1 !== null && 
-           this.model2 !== null && this.metadata2 !== null;
+    return this.model !== null && this.metadata !== null;
   }
 }
 
@@ -153,14 +107,12 @@ export class BIMSignDetector {
   private demoCounter: number = 0;
   private previousFingerPositions: number[] = [];
   
-  // Simple demo detection system with realistic BIM signs
-  private simpleCounter: number = 0;
-  private simpleGestures: string[] = ['minum', 'rumah', 'sekolah', 'tandas'];
+  // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'minum': 'Drinking gesture with hand near mouth',
-    'rumah': 'House shape with hands forming roof', 
-    'sekolah': 'School sign with hands forming book',
-    'tandas': 'Toilet sign gesture'
+    'tolong': 'Help gesture',
+    'bantu': 'Assist gesture',
+    'keluarga': 'Family gesture',
+    'sakit': 'Sick/pain gesture'
   };
 
   constructor() {
@@ -322,70 +274,13 @@ export class BIMSignDetector {
       return { detectedGesture: null, confidence: 0 };
     }
     
-    // ACCURATE BIM DETECTION: Based on actual reference images from user
+    // Generic gesture detection - rely primarily on ML model
+    // This fallback only provides basic hand presence and movement detection
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // MINUM (Drink): Hand near mouth in drinking gesture
-    const isMinumPosition = handContour.centerY > height * 0.35 && handContour.centerY < height * 0.75; // Mouth area
-    const isMinumGesture = handContour.fingerCount >= 1 && handContour.fingerCount <= 5 && // Any hand shape
-                          handContour.aspectRatio > 0.4 && handContour.aspectRatio < 2.0; // Flexible shape
-    
-    if (isMinumPosition && isMinumGesture) {
-      detections.push({ gesture: 'minum', confidence: 0.90, reason: `BIM: Drinking gesture at mouth` });
-      console.log('✅ MINUM PRIMARY detection triggered!');
-    }
-    
-    // RUMAH (House): Hands forming roof/house shape - typically triangular or wide
-    const isRumahShape = handContour.fingerCount >= 2 && // 2+ fingers visible
-                        handContour.aspectRatio > 0.8 && handContour.aspectRatio < 1.5 && // Square-ish to wide shape
-                        handContour.centerY > height * 0.3 && handContour.centerY < height * 0.7; // Middle area
-    
-    if (isRumahShape) {
-      detections.push({ gesture: 'rumah', confidence: 0.90, reason: `BIM: House/roof shape detected` });
-      console.log('✅ RUMAH PRIMARY detection triggered!');
-    }
-    
-    // SEKOLAH (School): Hands forming book shape - typically rectangular
-    const isSekolahShape = handContour.fingerCount >= 3 && // 3+ fingers visible
-                          handContour.aspectRatio > 0.6 && handContour.aspectRatio < 1.4 && // Rectangular shape
-                          handContour.openness > 0.4; // Open shape
-    
-    if (isSekolahShape) {
-      detections.push({ gesture: 'sekolah', confidence: 0.90, reason: `BIM: School/book shape detected` });
-      console.log('✅ SEKOLAH PRIMARY detection triggered!');
-    }
-    
-    // TANDAS (Toilet): Specific toilet sign gesture
-    const isTandasGesture = (handContour.fingerCount >= 1 && handContour.fingerCount <= 3) && // 1-3 fingers visible
-                           handContour.aspectRatio < 1.5; // Compact gesture
-    
-    if (isTandasGesture && !isMinumPosition) {
-      detections.push({ gesture: 'tandas', confidence: 0.90, reason: `BIM: Toilet sign gesture` });
-      console.log('✅ TANDAS PRIMARY detection triggered!');
-    }
-    
-    // FALLBACK DETECTION: More inclusive patterns for all gestures
-    if (detections.length === 0) {
-      // MINUM detection - hand near mouth area
-      if (handContour.centerY > height * 0.3 && handContour.centerY < height * 0.8) {
-        detections.push({ gesture: 'minum', confidence: 0.75, reason: 'BIM: Hand at mouth area (likely Minum)' });
-      }
-      
-      // RUMAH detection - wide horizontal gesture  
-      else if (handContour.aspectRatio > 1.0 && handContour.width > handContour.height) {
-        detections.push({ gesture: 'rumah', confidence: 0.75, reason: 'BIM: Wide shape (likely Rumah)' });
-      }
-      
-      // SEKOLAH detection - rectangular open shape
-      else if (handContour.fingerCount >= 3 && handContour.openness > 0.4) {
-        detections.push({ gesture: 'sekolah', confidence: 0.75, reason: 'BIM: Open shape (likely Sekolah)' });
-      }
-      
-      // TANDAS detection - compact gesture
-      else if (handContour.fingerCount <= 3) {
-        detections.push({ gesture: 'tandas', confidence: 0.75, reason: 'BIM: Compact gesture (likely Tandas)' });
-      }
-    }
+    // Only provide generic detection without assuming specific gestures
+    // The ML model is the primary source of gesture recognition
+    console.log('ℹ️ Generic hand detection active - deferring to ML model for gesture classification');
     
     // Return the highest confidence detection
     if (detections.length > 0) {
