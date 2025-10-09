@@ -1,0 +1,4 @@
+0 tolong
+1 bantu
+2 keluarga
+3 sakit
