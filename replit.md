@@ -30,6 +30,13 @@ Preferred communication style: Simple, everyday language.
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Web Speech Synthesis API (browser native)
 
+### BIM Gesture Reference Videos
+Official demonstration videos for each supported BIM gesture:
+- **Tolong** (Help): https://youtu.be/zNepdgOs_Mg
+- **Bantu** (Assist): https://youtu.be/NV1FIqb3k-0
+- **Keluarga** (Family): https://youtu.be/p32Gtmyz2Fs
+- **Sakit** (Sick): https://youtu.be/79BukMngSK4
+
 ## Key Components
 
 ### Core Features
