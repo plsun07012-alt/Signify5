@@ -6,17 +6,13 @@ This folder contains the audio pronunciations for BIM (Bahasa Isyarat Malaysia) 
 
 Place the following MP3 audio files in this directory:
 
-1. **makan.mp3** - "Eat" pronunciation
-   - Source: https://youtu.be/TjRPpGqBfDM
+1. **tolong.mp3** - "Help/Please" pronunciation
    
-2. **cinta.mp3** - "Love" pronunciation
-   - Source: https://youtu.be/6-uLC9vG8EA
+2. **bantu.mp3** - "Assist" pronunciation
    
-3. **sakit-kepala.mp3** - "Headache" pronunciation
-   - Source: https://youtu.be/rVxNK6IEoQM
+3. **keluarga.mp3** - "Family" pronunciation
    
-4. **kerja.mp3** - "Work" pronunciation
-   - Source: https://youtu.be/Muceon7TKGQ
+4. **sakit.mp3** - "Sick/Pain" pronunciation
 
 ## How to Extract Audio from YouTube Videos
 
