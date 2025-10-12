@@ -307,17 +307,31 @@ export class BIMSignDetector {
       });
     }
     
-    // TOLONG(BANTU): Thumbs up on palm - compact hand shape (thumbs up) with aspect ratio
+    // TOLONG(BANTU): Thumbs up gesture - single finger pointing up
     if (
-      handContour.fingerCount <= 2 && // Thumbs up shows 1-2 fingers
-      handContour.aspectRatio > 0.3 && handContour.aspectRatio < 0.8 && // Vertical thumb shape
-      handContour.spreadRatio < 0.4 && // Compact, not spread out
+      handContour.fingerCount === 1 && // Thumbs up shows only 1 finger
+      handContour.aspectRatio < 1.0 && // Vertical orientation (taller than wide)
+      handContour.spreadRatio < 0.5 && // Compact, not spread out
       movementPattern.direction === 'stable' // Held steady
     ) {
       detections.push({ 
         gesture: 'tolong(bantu)', 
-        confidence: 0.8, 
+        confidence: 0.9, 
         reason: 'Thumbs up gesture detected' 
+      });
+    }
+    
+    // TOLONG(BANTU): Alternative detection - 2 fingers (thumb + part of hand visible)
+    if (
+      handContour.fingerCount === 2 && // Sometimes thumb + knuckle visible
+      handContour.aspectRatio < 0.7 && // Still vertical
+      handContour.spreadRatio < 0.4 && // Compact shape
+      movementPattern.direction === 'stable'
+    ) {
+      detections.push({ 
+        gesture: 'tolong(bantu)', 
+        confidence: 0.85, 
+        reason: 'Thumbs up (with partial hand) detected' 
       });
     }
     
