@@ -2,17 +2,21 @@
 
 This folder contains the audio pronunciations for BIM (Bahasa Isyarat Malaysia) sign language gestures.
 
-## Required Audio Files
+⚠️ **Note**: The app currently uses Malaysian Malay text-to-speech (TTS) as a fallback. To use authentic BIM pronunciations, please add custom audio files for the new gesture set.
 
-Place the following MP3 audio files in this directory:
+## Required Audio Files for New Model
 
-1. **tolong.mp3** - "Help/Please" pronunciation
+Place the following MP3 audio files in this directory to enable custom pronunciations:
+
+1. **tolong.mp3** - "Help/Please" pronunciation (required for custom audio)
    
-2. **bantu.mp3** - "Assist" pronunciation
+2. **bantu.mp3** - "Assist" pronunciation (required for custom audio)
    
-3. **keluarga.mp3** - "Family" pronunciation
+3. **keluarga.mp3** - "Family" pronunciation (required for custom audio)
    
-4. **sakit.mp3** - "Sick/Pain" pronunciation
+4. **sakit.mp3** - "Sick/Pain" pronunciation (required for custom audio)
+
+If these files are not present, the app will automatically use Malaysian Malay (ms-MY) text-to-speech.
 
 ## How to Extract Audio from YouTube Videos
 
@@ -25,11 +29,12 @@ Place the following MP3 audio files in this directory:
 
 ### Method 2: Command Line (if you have yt-dlp)
 ```bash
-yt-dlp -x --audio-format mp3 -o "makan.mp3" "https://youtu.be/TjRPpGqBfDM"
-yt-dlp -x --audio-format mp3 -o "cinta.mp3" "https://youtu.be/6-uLC9vG8EA"
-yt-dlp -x --audio-format mp3 -o "sakit-kepala.mp3" "https://youtu.be/rVxNK6IEoQM"
-yt-dlp -x --audio-format mp3 -o "kerja.mp3" "https://youtu.be/Muceon7TKGQ"
+yt-dlp -x --audio-format mp3 -o "tolong.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "bantu.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "keluarga.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "sakit.mp3" "YOUR_VIDEO_URL_HERE"
 ```
+Replace `YOUR_VIDEO_URL_HERE` with the URL of your BIM demonstration video for each gesture.
 
 ## Fallback Behavior
 

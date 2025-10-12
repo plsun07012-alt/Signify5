@@ -114,10 +114,10 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'makan': 'Eat gesture',
-    'cinta': 'Love gesture',
-    'sakit kepala': 'Headache gesture',
-    'kerja': 'Work gesture'
+    'tolong': 'Help/Please gesture',
+    'bantu': 'Assist gesture',
+    'keluarga': 'Family gesture',
+    'sakit': 'Sick/Pain gesture'
   };
 
   constructor() {
