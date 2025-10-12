@@ -4,7 +4,13 @@ import { BIMPatternDetector } from './bim-patterns';
 // BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local Teachable Machine model
 const MODEL_URL = '/model/';
 
-// No translation needed - model already outputs Malay labels
+// Label mapping for display (model outputs -> display labels)
+const LABEL_MAPPING: Record<string, string> = {
+  'tolong': 'tolong(lah)',
+  'bantu': 'tolong(bantu)',
+  'keluarga': 'keluarga',
+  'sakit': 'sakit'
+};
 
 export class TeachableMachineModel {
   private model: tf.LayersModel | null = null;
@@ -67,10 +73,14 @@ export class TeachableMachineModel {
       console.log('🎯 Prediction data length:', predictionData.length);
       modelOutput.dispose();
       
-      const results = Array.from(predictionData).map((probability, index) => ({
-        className: this.metadata.labels[index],
-        probability: Number(probability)
-      }));
+      const results = Array.from(predictionData).map((probability, index) => {
+        const modelLabel = this.metadata.labels[index];
+        const displayLabel = LABEL_MAPPING[modelLabel] || modelLabel;
+        return {
+          className: displayLabel,
+          probability: Number(probability)
+        };
+      });
       
       console.log('🎯 Predictions:', results.map(r => `${r.className}: ${(r.probability * 100).toFixed(1)}%`).join(', '));
 
@@ -114,8 +124,8 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'tolong': 'Help/Please gesture',
-    'bantu': 'Assist gesture',
+    'tolong(lah)': 'Help/Please gesture',
+    'tolong(bantu)': 'Assist gesture',
     'keluarga': 'Family gesture',
     'sakit': 'Sick/Pain gesture'
   };

@@ -27,7 +27,7 @@ Preferred communication style: Simple, everyday language.
 ### AI/ML Integration
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
 - **Model Location**: Local model files stored in `client/public/model/` (model.json, weights.bin, metadata.json)
-- **Supported BIM Words**: "tolong" (help/please), "bantu" (assist), "keluarga" (family), "sakit" (sick/pain)
+- **Supported BIM Words**: "tolong(lah)" (please help), "tolong(bantu)" (help/assist), "keluarga" (family), "sakit" (sick/pain)
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Custom BIM audio files with ms-MY TTS fallback
 
@@ -121,12 +121,12 @@ The application is designed to be privacy-first, with all AI processing happenin
 ## Recent Changes
 - **October 12, 2025 - LOCAL MODEL INTEGRATION**: Migrated to local Teachable Machine model
 - **New Gesture Set**: 4 custom gestures (local model):
-  - **TOLONG** (Help/Please): Hand gesture requesting help or saying please
-  - **BANTU** (Assist): Hand gesture offering or requesting assistance
+  - **TOLONG(LAH)** (Please Help): Hand gesture politely requesting help (formal)
+  - **TOLONG(BANTU)** (Help/Assist): Hand gesture offering or requesting assistance
   - **KELUARGA** (Family): Hand gesture representing family or relatives
   - **SAKIT** (Sick/Pain): Hand gesture indicating sickness or pain
 - Model files now stored locally in `client/public/model/` for faster loading and offline support
-- Updated all gesture references across application components with new label mappings (Tolong=0, Bantu=1, Keluarga=2, Sakit=3)
+- Updated all gesture references across application components with new label mappings (Tolong(lah)=0, Tolong(bantu)=1, Keluarga=2, Sakit=3)
 - Training data from old gestures automatically cleared on app load
 - All UI components, instructions, and TTS updated to reflect new gesture set
 - Audio system ready for new gesture pronunciations (files need to be provided)

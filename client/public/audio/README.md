@@ -8,13 +8,13 @@ This folder contains the audio pronunciations for BIM (Bahasa Isyarat Malaysia) 
 
 Place the following MP3 audio files in this directory to enable custom pronunciations:
 
-1. **tolong.mp3** - "Help/Please" pronunciation (required for custom audio)
+1. **tolong.mp3** - "Tolong(lah)" - Please Help pronunciation (required for custom audio)
    
-2. **bantu.mp3** - "Assist" pronunciation (required for custom audio)
+2. **bantu.mp3** - "Tolong(bantu)" - Help/Assist pronunciation (required for custom audio)
    
-3. **keluarga.mp3** - "Family" pronunciation (required for custom audio)
+3. **keluarga.mp3** - "Keluarga" - Family pronunciation (required for custom audio)
    
-4. **sakit.mp3** - "Sick/Pain" pronunciation (required for custom audio)
+4. **sakit.mp3** - "Sakit" - Sick/Pain pronunciation (required for custom audio)
 
 If these files are not present, the app will automatically use Malaysian Malay (ms-MY) text-to-speech.
 

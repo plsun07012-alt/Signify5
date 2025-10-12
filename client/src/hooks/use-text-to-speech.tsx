@@ -9,8 +9,8 @@ export function useTextToSpeech() {
 
   // BIM audio file mappings
   const bimAudioFiles: Record<string, string> = {
-    'tolong': '/audio/tolong.mp3',
-    'bantu': '/audio/bantu.mp3',
+    'tolong(lah)': '/audio/tolong.mp3',
+    'tolong(bantu)': '/audio/bantu.mp3',
     'keluarga': '/audio/keluarga.mp3',
     'sakit': '/audio/sakit.mp3'
   };
@@ -80,7 +80,7 @@ export function useTextToSpeech() {
       const utterance = new SpeechSynthesisUtterance(text);
       
       // Use Malay language for BIM words, fallback to English
-      const malayWords = ['tolong', 'bantu', 'keluarga', 'sakit'];
+      const malayWords = ['tolong(lah)', 'tolong(bantu)', 'keluarga', 'sakit'];
       const isMalayWord = malayWords.includes(text.toLowerCase());
       
       if (isMalayWord) {

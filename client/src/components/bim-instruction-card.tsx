@@ -8,13 +8,13 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'tolong',
-      description: 'Help/Please gesture',
-      tips: 'Hand gesture requesting help or saying please'
+      word: 'tolong(lah)',
+      description: 'Please Help gesture',
+      tips: 'Hand gesture politely requesting help (formal)'
     },
     {
-      word: 'bantu',
-      description: 'Assist gesture',
+      word: 'tolong(bantu)',
+      description: 'Help/Assist gesture',
       tips: 'Hand gesture offering or requesting assistance'
     },
     {
@@ -71,7 +71,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: tolong, bantu, keluarga, sakit</li>
+                <li>• Target signs: tolong(lah), tolong(bantu), keluarga, sakit</li>
               </ul>
             </div>
           </div>
