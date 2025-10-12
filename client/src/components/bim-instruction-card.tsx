@@ -8,24 +8,24 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'makan',
-      description: 'Eat gesture',
-      tips: 'Hand gesture indicating eating or food'
+      word: 'tolong',
+      description: 'Help/Please gesture',
+      tips: 'Hand gesture requesting help or saying please'
     },
     {
-      word: 'cinta',
-      description: 'Love gesture',
-      tips: 'Hand gesture expressing love or affection'
+      word: 'bantu',
+      description: 'Assist gesture',
+      tips: 'Hand gesture offering or requesting assistance'
     },
     {
-      word: 'sakit kepala',
-      description: 'Headache gesture',
-      tips: 'Hand gesture showing headache or head pain'
+      word: 'keluarga',
+      description: 'Family gesture',
+      tips: 'Hand gesture representing family or relatives'
     },
     {
-      word: 'kerja',
-      description: 'Work gesture',
-      tips: 'Hand gesture representing work or working'
+      word: 'sakit',
+      description: 'Sick/Pain gesture',
+      tips: 'Hand gesture indicating sickness or pain'
     }
   ];
 
@@ -71,7 +71,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: makan, cinta, sakit kepala, kerja</li>
+                <li>• Target signs: tolong, bantu, keluarga, sakit</li>
               </ul>
             </div>
           </div>

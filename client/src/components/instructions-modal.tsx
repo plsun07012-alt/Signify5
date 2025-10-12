@@ -31,7 +31,7 @@ export function InstructionsModal({ isVisible, onClose }: InstructionsModalProps
             <div>
               <h3 className="font-medium text-gray-900">BIM Sign Language Detection</h3>
               <p className="text-sm text-gray-600 mt-1">
-                Point your camera at BIM (Bahasa Isyarat Malaysia) gestures like "makan" (eat), "cinta" (love), "sakit kepala" (headache), and "kerja" (work). The app will detect and translate them to text and speech.
+                Point your camera at BIM (Bahasa Isyarat Malaysia) gestures like "tolong" (help), "bantu" (assist), "keluarga" (family), and "sakit" (sick). The app will detect and translate them to text and speech.
               </p>
             </div>
           </div>
