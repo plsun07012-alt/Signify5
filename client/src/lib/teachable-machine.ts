@@ -289,13 +289,52 @@ export class BIMSignDetector {
       return { detectedGesture: null, confidence: 0 };
     }
     
-    // Generic gesture detection - rely primarily on ML model
-    // This fallback only provides basic hand presence and movement detection
+    // Specific BIM gesture detection based on hand shapes and movements
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
     
-    // Only provide generic detection without assuming specific gestures
-    // The ML model is the primary source of gesture recognition
-    console.log('ℹ️ Generic hand detection active - deferring to ML model for gesture classification');
+    // TOLONG(LAH): Palm rubbing chest - open palm with vertical rubbing motion in chest area
+    if (
+      handContour.fingerCount >= 4 && // Open palm (4-5 fingers)
+      handContour.openness > 0.5 && // Palm is open
+      movementPattern.direction === 'vertical' && // Rubbing motion is vertical
+      movementPattern.speed > 0.05 && // Has movement
+      handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8 // Chest area
+    ) {
+      detections.push({ 
+        gesture: 'tolong(lah)', 
+        confidence: 0.85, 
+        reason: 'Palm rubbing chest detected' 
+      });
+    }
+    
+    // TOLONG(BANTU): Thumbs up on palm - compact hand shape (thumbs up) with aspect ratio
+    if (
+      handContour.fingerCount <= 2 && // Thumbs up shows 1-2 fingers
+      handContour.aspectRatio > 0.3 && handContour.aspectRatio < 0.8 && // Vertical thumb shape
+      handContour.spreadRatio < 0.4 && // Compact, not spread out
+      movementPattern.direction === 'stable' // Held steady
+    ) {
+      detections.push({ 
+        gesture: 'tolong(bantu)', 
+        confidence: 0.8, 
+        reason: 'Thumbs up gesture detected' 
+      });
+    }
+    
+    // SAKIT: Hands mimicking claws facing upward - spread fingers with upward orientation
+    if (
+      handContour.fingerCount >= 3 && // Multiple fingers visible
+      handContour.spreadRatio > 0.6 && // Fingers spread apart like claws
+      handContour.aspectRatio < 1.2 && // Wider than tall (claw spread)
+      handContour.openness < 0.5 && // Fingers curved (not fully open)
+      movementPattern.direction === 'stable' // Held steady facing up
+    ) {
+      detections.push({ 
+        gesture: 'sakit', 
+        confidence: 0.8, 
+        reason: 'Claw-like hand shape detected' 
+      });
+    }
     
     // Return the highest confidence detection
     if (detections.length > 0) {
@@ -309,6 +348,7 @@ export class BIMSignDetector {
       return { detectedGesture: best.gesture, confidence: best.confidence };
     }
     
+    // No specific pattern matched - defer to ML model
     console.log('❌ No movement pattern matched');
     return { detectedGesture: null, confidence: 0 };
   }
