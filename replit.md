@@ -26,19 +26,16 @@ Preferred communication style: Simple, everyday language.
 
 ### AI/ML Integration
 - **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Supported BIM Words**: "makan" (eat), "cinta" (love), "sakit kepala" (headache), "kerja" (work)
+- **Model Location**: Local model files stored in `client/public/model/` (model.json, weights.bin, metadata.json)
+- **Supported BIM Words**: "tolong" (help/please), "bantu" (assist), "keluarga" (family), "sakit" (sick/pain)
 - **Speech Recognition**: Web Speech API (browser native)
-- **Text-to-Speech**: Custom BIM audio files extracted from official videos, with ms-MY TTS fallback
+- **Text-to-Speech**: Custom BIM audio files with ms-MY TTS fallback
 
 ### BIM Audio System
-- **Custom Audio Files**: Authentic pronunciation from official BIM demonstration videos
-  - Audio files stored in `client/public/audio/` (makan.mp3, cinta.mp3, sakit-kepala.mp3, kerja.mp3)
+- **Custom Audio Files**: Optional authentic pronunciation files
+  - Audio files stored in `client/public/audio/` (tolong.mp3, bantu.mp3, keluarga.mp3, sakit.mp3)
   - Automatic fallback to Malaysian Malay TTS if audio files unavailable
-- **Reference Videos**: 
-  - **Makan** (Eat): https://youtu.be/TjRPpGqBfDM
-  - **Cinta** (Love): https://youtu.be/6-uLC9vG8EA
-  - **Sakit Kepala** (Headache): https://youtu.be/rVxNK6IEoQM
-  - **Kerja** (Work): https://youtu.be/Muceon7TKGQ
+- **Audio files for new gestures need to be added for authentic pronunciation**
 
 ## Key Components
 
@@ -122,14 +119,14 @@ Preferred communication style: Simple, everyday language.
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
 
 ## Recent Changes
-- **October 9, 2025 - LATEST GESTURE SET UPDATE**: Updated to user's custom-trained model with new gesture set
-- **New Gesture Set**: 4 custom gestures trained by user:
-  - **MAKAN** (Eat): Hand gesture indicating eating or food
-  - **CINTA** (Love): Hand gesture expressing love or affection
-  - **SAKIT KEPALA** (Headache): Hand gesture showing headache or head pain
-  - **KERJA** (Work): Hand gesture representing work or working
-- Updated all gesture references across application components with new label mappings (Makan=0, Cinta=1, Sakit Kepala=2, Kerja=3)
-- Model URL: https://teachablemachine.withgoogle.com/models/fkHbg8MOl/
+- **October 12, 2025 - LOCAL MODEL INTEGRATION**: Migrated to local Teachable Machine model
+- **New Gesture Set**: 4 custom gestures (local model):
+  - **TOLONG** (Help/Please): Hand gesture requesting help or saying please
+  - **BANTU** (Assist): Hand gesture offering or requesting assistance
+  - **KELUARGA** (Family): Hand gesture representing family or relatives
+  - **SAKIT** (Sick/Pain): Hand gesture indicating sickness or pain
+- Model files now stored locally in `client/public/model/` for faster loading and offline support
+- Updated all gesture references across application components with new label mappings (Tolong=0, Bantu=1, Keluarga=2, Sakit=3)
 - Training data from old gestures automatically cleared on app load
 - All UI components, instructions, and TTS updated to reflect new gesture set
-- Enhanced debugging with detailed tensor shape and prediction logging
+- Audio system ready for new gesture pronunciations (files need to be provided)
