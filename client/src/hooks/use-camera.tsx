@@ -14,8 +14,10 @@ export function useCamera() {
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
-          width: { ideal: 1280 },
-          height: { ideal: 720 },
+          width: { ideal: 1920, min: 1280 },
+          height: { ideal: 1080, min: 720 },
+          aspectRatio: { ideal: 16/9 },
+          frameRate: { ideal: 30, min: 24 },
           facingMode: 'user'
         }
       });
