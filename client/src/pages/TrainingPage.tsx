@@ -264,6 +264,61 @@ export default function TrainingPage() {
     });
   };
 
+  const loadPreMadeData = async () => {
+    try {
+      const response = await fetch('/training-data.json');
+      const data = await response.json();
+      
+      setTrainingData(data);
+      updateMetrics(data);
+      localStorage.setItem('bim-training-data', JSON.stringify(data));
+      
+      toast({
+        title: "Pre-made Data Loaded",
+        description: `Loaded ${data.length} training samples (30 per gesture)`,
+      });
+    } catch (error) {
+      toast({
+        title: "Load Failed",
+        description: "Could not load pre-made training data",
+        variant: "destructive"
+      });
+    }
+  };
+
+  const importTrainingData = () => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = 'application/json';
+    
+    input.onchange = async (e) => {
+      const file = (e.target as HTMLInputElement).files?.[0];
+      if (!file) return;
+      
+      try {
+        const text = await file.text();
+        const data = JSON.parse(text);
+        
+        setTrainingData(data);
+        updateMetrics(data);
+        localStorage.setItem('bim-training-data', JSON.stringify(data));
+        
+        toast({
+          title: "Data Imported",
+          description: `Imported ${data.length} training samples`,
+        });
+      } catch (error) {
+        toast({
+          title: "Import Failed",
+          description: "Invalid training data file",
+          variant: "destructive"
+        });
+      }
+    };
+    
+    input.click();
+  };
+
   const simulateTraining = async () => {
     if (Object.values(modelMetrics.samples).some(count => count < 5)) {
       toast({
@@ -486,20 +541,37 @@ export default function TrainingPage() {
                 {isTraining ? 'Training...' : 'Train Model'}
               </Button>
               
-              <div className="grid grid-cols-2 gap-2">
+              <div className="space-y-2">
                 <Button
                   variant="outline"
-                  onClick={exportTrainingData}
-                  disabled={trainingData.length === 0}
+                  onClick={loadPreMadeData}
+                  className="w-full"
+                  data-testid="button-load-premade"
                 >
                   <Download className="h-4 w-4 mr-2" />
-                  Export
+                  Load Pre-made Data (150 samples)
                 </Button>
                 
-                <Button variant="outline">
-                  <Upload className="h-4 w-4 mr-2" />
-                  Import
-                </Button>
+                <div className="grid grid-cols-2 gap-2">
+                  <Button
+                    variant="outline"
+                    onClick={exportTrainingData}
+                    disabled={trainingData.length === 0}
+                    data-testid="button-export-data"
+                  >
+                    <Download className="h-4 w-4 mr-2" />
+                    Export
+                  </Button>
+                  
+                  <Button 
+                    variant="outline"
+                    onClick={importTrainingData}
+                    data-testid="button-import-data"
+                  >
+                    <Upload className="h-4 w-4 mr-2" />
+                    Import
+                  </Button>
+                </div>
               </div>
             </CardContent>
           </Card>
