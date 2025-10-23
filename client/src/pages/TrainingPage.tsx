@@ -44,11 +44,11 @@ export default function TrainingPage() {
   const gestures: GestureLabel[] = ['Kita', 'Ibu', 'Bapa', 'Hari', 'Kamu'];
   
   const gestureInstructions = {
-    'Kita': 'Show we/us gesture',
-    'Ibu': 'Show mother gesture',
-    'Bapa': 'Show father gesture',
-    'Hari': 'Show day gesture',
-    'Kamu': 'Show you gesture'
+    'Kita': 'Finger rotating anticlockwise near chest',
+    'Ibu': 'Open palm at chin',
+    'Bapa': 'Open palm at forehead',
+    'Hari': 'Hand positioned flat and moves outward from the body',
+    'Kamu': 'Palm facing upwards, like handing over something'
   };
 
   useEffect(() => {

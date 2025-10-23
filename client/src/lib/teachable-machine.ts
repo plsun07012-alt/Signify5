@@ -125,11 +125,11 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'kita': 'We/Us gesture',
-    'ibu': 'Mother gesture',
-    'bapa': 'Father gesture',
-    'hari': 'Day gesture',
-    'kamu': 'You gesture'
+    'kita': 'Finger rotating anticlockwise near chest',
+    'ibu': 'Open palm at chin',
+    'bapa': 'Open palm at forehead',
+    'hari': 'Hand positioned flat and moves outward from the body',
+    'kamu': 'Palm facing upwards, like handing over something'
   };
 
   constructor() {

@@ -31,7 +31,7 @@ export function InstructionsModal({ isVisible, onClose }: InstructionsModalProps
             <div>
               <h3 className="font-medium text-gray-900">BIM Sign Language Detection</h3>
               <p className="text-sm text-gray-600 mt-1">
-                Point your camera at BIM (Bahasa Isyarat Malaysia) gestures like "kita" (we/us), "ibu" (mother), "bapa" (father), "hari" (day), and "kamu" (you). The app will detect and translate them to text and speech.
+                Point your camera at BIM (Bahasa Isyarat Malaysia) gestures. The app recognizes "kita" (finger rotating anticlockwise near chest), "ibu" (open palm at chin), "bapa" (open palm at forehead), "hari" (flat hand moving outward), and "kamu" (palm facing upwards).
               </p>
             </div>
           </div>

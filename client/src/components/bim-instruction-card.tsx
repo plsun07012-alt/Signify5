@@ -9,28 +9,28 @@ export function BIMInstructionCard() {
   const bimSigns = [
     {
       word: 'kita',
-      description: 'We/Us gesture',
-      tips: 'Hand gesture representing collective group or us'
+      description: 'We/Us',
+      tips: 'Finger rotating anticlockwise near chest'
     },
     {
       word: 'ibu',
-      description: 'Mother gesture',
-      tips: 'Hand gesture representing mother or maternal figure'
+      description: 'Mother',
+      tips: 'Open palm at chin'
     },
     {
       word: 'bapa',
-      description: 'Father gesture',
-      tips: 'Hand gesture representing father or paternal figure'
+      description: 'Father',
+      tips: 'Open palm at forehead'
     },
     {
       word: 'hari',
-      description: 'Day gesture',
-      tips: 'Hand gesture representing day or time period'
+      description: 'Day',
+      tips: 'Hand positioned flat and moves outward from the body'
     },
     {
       word: 'kamu',
-      description: 'You gesture',
-      tips: 'Hand gesture referring to another person'
+      description: 'You',
+      tips: 'Palm facing upwards, like handing over something'
     }
   ];
 
