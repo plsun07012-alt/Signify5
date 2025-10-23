@@ -246,7 +246,7 @@ export class AutomatedTrainingSystem {
         
         // Output layer
         tf.layers.dense({
-          units: 4,
+          units: 5,
           activation: 'softmax'
         })
       ]
@@ -266,7 +266,7 @@ export class AutomatedTrainingSystem {
     const images: tf.Tensor[] = [];
     const labels: number[] = [];
     
-    const labelMap = { 'Tolong': 0, 'Bantu': 1, 'Keluarga': 2, 'Sakit': 3 };
+    const labelMap = { 'Kita': 0, 'Ibu': 1, 'Bapa': 2, 'Hari': 3, 'Kamu': 4 };
     
     for (const sample of data) {
       const img = new Image();
@@ -291,7 +291,7 @@ export class AutomatedTrainingSystem {
     }
     
     const xs = tf.concat(images);
-    const ys = tf.oneHot(labels, 4);
+    const ys = tf.oneHot(labels, 5);
     
     images.forEach(tensor => tensor.dispose());
     

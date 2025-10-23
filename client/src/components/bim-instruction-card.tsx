@@ -8,24 +8,29 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'tolong(lah)',
-      description: 'Please Help gesture',
-      tips: 'Hand gesture politely requesting help (formal)'
+      word: 'kita',
+      description: 'We/Us gesture',
+      tips: 'Hand gesture representing collective group or us'
     },
     {
-      word: 'tolong(bantu)',
-      description: 'Help/Assist gesture',
-      tips: 'Hand gesture offering or requesting assistance'
+      word: 'ibu',
+      description: 'Mother gesture',
+      tips: 'Hand gesture representing mother or maternal figure'
     },
     {
-      word: 'keluarga',
-      description: 'Family gesture',
-      tips: 'Hand gesture representing family or relatives'
+      word: 'bapa',
+      description: 'Father gesture',
+      tips: 'Hand gesture representing father or paternal figure'
     },
     {
-      word: 'sakit',
-      description: 'Sick/Pain gesture',
-      tips: 'Hand gesture indicating sickness or pain'
+      word: 'hari',
+      description: 'Day gesture',
+      tips: 'Hand gesture representing day or time period'
+    },
+    {
+      word: 'kamu',
+      description: 'You gesture',
+      tips: 'Hand gesture referring to another person'
     }
   ];
 
@@ -71,7 +76,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: tolong(lah), tolong(bantu), keluarga, sakit</li>
+                <li>• Target signs: kita, ibu, bapa, hari, kamu</li>
               </ul>
             </div>
           </div>

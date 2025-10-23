@@ -6,10 +6,11 @@ const MODEL_URL = '/model/';
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {
-  'tolong': 'tolong(lah)',
-  'bantu': 'tolong(bantu)',
-  'keluarga': 'keluarga',
-  'sakit': 'sakit'
+  'kita': 'kita',
+  'ibu': 'ibu',
+  'bapa': 'bapa',
+  'hari': 'hari',
+  'kamu': 'kamu'
 };
 
 export class TeachableMachineModel {
@@ -124,10 +125,11 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'tolong(lah)': 'Help/Please gesture',
-    'tolong(bantu)': 'Assist gesture',
-    'keluarga': 'Family gesture',
-    'sakit': 'Sick/Pain gesture'
+    'kita': 'We/Us gesture',
+    'ibu': 'Mother gesture',
+    'bapa': 'Father gesture',
+    'hari': 'Day gesture',
+    'kamu': 'You gesture'
   };
 
   constructor() {
@@ -289,66 +291,8 @@ export class BIMSignDetector {
       return { detectedGesture: null, confidence: 0 };
     }
     
-    // Specific BIM gesture detection based on hand shapes and movements
+    // Computer vision fallback disabled - rely on ML model for new gestures
     const detections: { gesture: string; confidence: number; reason: string }[] = [];
-    
-    // TOLONG(LAH): Palm rubbing chest - open palm with vertical rubbing motion in chest area
-    if (
-      handContour.fingerCount >= 4 && // Open palm (4-5 fingers)
-      handContour.openness > 0.5 && // Palm is open
-      movementPattern.direction === 'vertical' && // Rubbing motion is vertical
-      movementPattern.speed > 0.05 && // Has movement
-      handContour.centerY > height * 0.4 && handContour.centerY < height * 0.8 // Chest area
-    ) {
-      detections.push({ 
-        gesture: 'tolong(lah)', 
-        confidence: 0.85, 
-        reason: 'Palm rubbing chest detected' 
-      });
-    }
-    
-    // TOLONG(BANTU): Thumbs up gesture - single finger pointing up
-    if (
-      handContour.fingerCount === 1 && // Thumbs up shows only 1 finger
-      handContour.aspectRatio < 1.0 && // Vertical orientation (taller than wide)
-      handContour.spreadRatio < 0.5 && // Compact, not spread out
-      movementPattern.direction === 'stable' // Held steady
-    ) {
-      detections.push({ 
-        gesture: 'tolong(bantu)', 
-        confidence: 0.9, 
-        reason: 'Thumbs up gesture detected' 
-      });
-    }
-    
-    // TOLONG(BANTU): Alternative detection - 2 fingers (thumb + part of hand visible)
-    if (
-      handContour.fingerCount === 2 && // Sometimes thumb + knuckle visible
-      handContour.aspectRatio < 0.7 && // Still vertical
-      handContour.spreadRatio < 0.4 && // Compact shape
-      movementPattern.direction === 'stable'
-    ) {
-      detections.push({ 
-        gesture: 'tolong(bantu)', 
-        confidence: 0.85, 
-        reason: 'Thumbs up (with partial hand) detected' 
-      });
-    }
-    
-    // SAKIT: Hands mimicking claws facing upward - spread fingers with upward orientation
-    if (
-      handContour.fingerCount >= 3 && // Multiple fingers visible
-      handContour.spreadRatio > 0.6 && // Fingers spread apart like claws
-      handContour.aspectRatio < 1.2 && // Wider than tall (claw spread)
-      handContour.openness < 0.5 && // Fingers curved (not fully open)
-      movementPattern.direction === 'stable' // Held steady facing up
-    ) {
-      detections.push({ 
-        gesture: 'sakit', 
-        confidence: 0.8, 
-        reason: 'Claw-like hand shape detected' 
-      });
-    }
     
     // Return the highest confidence detection
     if (detections.length > 0) {

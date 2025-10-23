@@ -78,9 +78,9 @@ export function useModelTraining(): UseModelTrainingReturn {
         }),
         tf.layers.dropout({ rate: 0.3 }),
         
-        // Output layer for 4 BIM gestures
+        // Output layer for 5 BIM gestures
         tf.layers.dense({
-          units: 4,
+          units: 5,
           activation: 'softmax',
         }),
       ],
@@ -100,7 +100,7 @@ export function useModelTraining(): UseModelTrainingReturn {
     const images: tf.Tensor[] = [];
     const labels: number[] = [];
     
-    const labelMap = { 'Tolong': 0, 'Bantu': 1, 'Keluarga': 2, 'Sakit': 3 };
+    const labelMap = { 'Kita': 0, 'Ibu': 1, 'Bapa': 2, 'Hari': 3, 'Kamu': 4 };
     
     for (const sample of data) {
       // Create image element from base64 data

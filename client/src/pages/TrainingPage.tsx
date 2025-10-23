@@ -7,7 +7,7 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Camera, Play, Square, Download, Upload, RefreshCw, Check, X } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 
-type GestureLabel = 'Makan' | 'Cinta' | 'Sakit Kepala' | 'Kerja';
+type GestureLabel = 'Kita' | 'Ibu' | 'Bapa' | 'Hari' | 'Kamu';
 
 interface TrainingData {
   gesture: GestureLabel;
@@ -25,12 +25,12 @@ interface ModelMetrics {
 
 export default function TrainingPage() {
   const [isRecording, setIsRecording] = useState(false);
-  const [selectedGesture, setSelectedGesture] = useState<GestureLabel>('Makan');
+  const [selectedGesture, setSelectedGesture] = useState<GestureLabel>('Kita');
   const [trainingData, setTrainingData] = useState<TrainingData[]>([]);
   const [modelMetrics, setModelMetrics] = useState<ModelMetrics>({
     accuracy: 0,
     confidence: 0,
-    samples: { Makan: 0, Cinta: 0, 'Sakit Kepala': 0, Kerja: 0 },
+    samples: { Kita: 0, Ibu: 0, Bapa: 0, Hari: 0, Kamu: 0 },
     lastTrained: 'Never'
   });
   const [isTraining, setIsTraining] = useState(false);
@@ -41,13 +41,14 @@ export default function TrainingPage() {
   const streamRef = useRef<MediaStream | null>(null);
   const { toast } = useToast();
 
-  const gestures: GestureLabel[] = ['Makan', 'Cinta', 'Sakit Kepala', 'Kerja'];
+  const gestures: GestureLabel[] = ['Kita', 'Ibu', 'Bapa', 'Hari', 'Kamu'];
   
   const gestureInstructions = {
-    'Makan': 'Show eat gesture',
-    'Cinta': 'Show love gesture',
-    'Sakit Kepala': 'Show headache gesture',
-    'Kerja': 'Show work gesture'
+    'Kita': 'Show we/us gesture',
+    'Ibu': 'Show mother gesture',
+    'Bapa': 'Show father gesture',
+    'Hari': 'Show day gesture',
+    'Kamu': 'Show you gesture'
   };
 
   useEffect(() => {
@@ -84,7 +85,7 @@ export default function TrainingPage() {
       const data = JSON.parse(saved);
       
       // Check if data contains old gesture labels
-      const oldGestures = ['Ya', 'Tidak', 'Terima Kasih', 'Hai', 'Minum', 'Rumah', 'Sekolah', 'Tandas', 'Maaf', 'Sedih', 'Kawan', 'Sakit Perut', 'Tolong', 'Bantu', 'Keluarga', 'Sakit'];
+      const oldGestures = ['Ya', 'Tidak', 'Terima Kasih', 'Hai', 'Minum', 'Rumah', 'Sekolah', 'Tandas', 'Maaf', 'Sedih', 'Kawan', 'Sakit Perut', 'Tolong', 'Bantu', 'Keluarga', 'Sakit', 'Makan', 'Cinta', 'Sakit Kepala', 'Kerja'];
       const hasOldData = data.some((item: any) => oldGestures.includes(item.gesture));
       
       if (hasOldData) {
@@ -97,7 +98,7 @@ export default function TrainingPage() {
         
         toast({
           title: "Training Data Cleared",
-          description: "Old training data has been removed for new sign words (Makan, Cinta, Sakit Kepala, Kerja)",
+          description: "Old training data has been removed for new sign words (Kita, Ibu, Bapa, Hari, Kamu)",
         });
       } else {
         setTrainingData(data);
@@ -107,7 +108,7 @@ export default function TrainingPage() {
   };
 
   const updateMetrics = (data: TrainingData[]) => {
-    const samples = { Makan: 0, Cinta: 0, 'Sakit Kepala': 0, Kerja: 0 } as Record<GestureLabel, number>;
+    const samples = { Kita: 0, Ibu: 0, Bapa: 0, Hari: 0, Kamu: 0 } as Record<GestureLabel, number>;
     data.forEach(item => samples[item.gesture]++);
     
     const totalSamples = Object.values(samples).reduce((a, b) => a + b, 0);
