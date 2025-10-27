@@ -1,16 +1,16 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using local Teachable Machine model
-const MODEL_URL = '/model/';
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Google Teachable Machine model
+const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/';
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {
-  'kita': 'kita',
-  'ibu': 'ibu',
-  'bapa': 'bapa',
-  'hari': 'hari',
-  'kamu': 'kamu'
+  'Projek': 'Projek',
+  'Kerjasama': 'Kerjasama',
+  'Buka': 'Buka',
+  'Tutup': 'Tutup',
+  'Bincang': 'Bincang'
 };
 
 export class TeachableMachineModel {
@@ -125,11 +125,11 @@ export class BIMSignDetector {
   
   // Gesture descriptions for new model
   private gestureDescriptions: Record<string, string> = {
-    'kita': 'Finger rotating anticlockwise near chest',
-    'ibu': 'Open palm at chin',
-    'bapa': 'Open palm at forehead',
-    'hari': 'Hand positioned flat and moves outward from the body',
-    'kamu': 'Palm facing upwards, like handing over something'
+    'Projek': 'Project gesture',
+    'Kerjasama': 'Cooperation gesture',
+    'Buka': 'Open gesture',
+    'Tutup': 'Close gesture',
+    'Bincang': 'Discuss gesture'
   };
 
   constructor() {
