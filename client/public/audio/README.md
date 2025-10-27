@@ -8,15 +8,15 @@ This folder contains the audio pronunciations for BIM (Bahasa Isyarat Malaysia) 
 
 Place the following MP3 audio files in this directory to enable custom pronunciations:
 
-1. **kita.mp3** - "Kita" - We/Us pronunciation (required for custom audio)
+1. **projek.mp3** - "Projek" - Project pronunciation (optional for custom audio)
    
-2. **ibu.mp3** - "Ibu" - Mother pronunciation (required for custom audio)
+2. **kerjasama.mp3** - "Kerjasama" - Cooperation pronunciation (optional for custom audio)
    
-3. **bapa.mp3** - "Bapa" - Father pronunciation (required for custom audio)
+3. **buka.mp3** - "Buka" - Open pronunciation (optional for custom audio)
    
-4. **hari.mp3** - "Hari" - Day pronunciation (required for custom audio)
+4. **tutup.mp3** - "Tutup" - Close pronunciation (optional for custom audio)
 
-5. **kamu.mp3** - "Kamu" - You pronunciation (required for custom audio)
+5. **bincang.mp3** - "Bincang" - Discuss pronunciation (optional for custom audio)
 
 If these files are not present, the app will automatically use Malaysian Malay (ms-MY) text-to-speech.
 
@@ -31,11 +31,11 @@ If these files are not present, the app will automatically use Malaysian Malay (
 
 ### Method 2: Command Line (if you have yt-dlp)
 ```bash
-yt-dlp -x --audio-format mp3 -o "kita.mp3" "YOUR_VIDEO_URL_HERE"
-yt-dlp -x --audio-format mp3 -o "ibu.mp3" "YOUR_VIDEO_URL_HERE"
-yt-dlp -x --audio-format mp3 -o "bapa.mp3" "YOUR_VIDEO_URL_HERE"
-yt-dlp -x --audio-format mp3 -o "hari.mp3" "YOUR_VIDEO_URL_HERE"
-yt-dlp -x --audio-format mp3 -o "kamu.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "projek.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "kerjasama.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "buka.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "tutup.mp3" "YOUR_VIDEO_URL_HERE"
+yt-dlp -x --audio-format mp3 -o "bincang.mp3" "YOUR_VIDEO_URL_HERE"
 ```
 Replace `YOUR_VIDEO_URL_HERE` with the URL of your BIM demonstration video for each gesture.
 

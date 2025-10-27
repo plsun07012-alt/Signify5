@@ -2,7 +2,7 @@
 
 ## Overview
 
-Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "makan", "cinta", "sakit kepala", and "kerja". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
+Signify is a full-stack web application that provides real-time translation between BIM (Bahasa Isyarat Malaysia) sign language and text/speech. The app uses machine learning for sign language detection and browser APIs for speech recognition and text-to-speech functionality. It supports basic BIM words including "Projek", "Kerjasama", "Buka", "Tutup", and "Bincang". Built with a modern React frontend and Express.js backend, utilizing TypeScript throughout.
 
 ## User Preferences
 
@@ -25,17 +25,17 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Hot reload with Vite integration
 
 ### AI/ML Integration
-- **BIM Sign Language Detection**: TensorFlow.js with custom Teachable Machine model for Malaysian sign language
-- **Model Location**: Local model files stored in `client/public/model/` (model.json, weights.bin, metadata.json)
-- **Supported BIM Words**: "tolong(lah)" (please help), "tolong(bantu)" (help/assist), "keluarga" (family), "sakit" (sick/pain)
+- **BIM Sign Language Detection**: TensorFlow.js with Teachable Machine model for Malaysian sign language
+- **Model Location**: Google Teachable Machine hosted model (https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/)
+- **Supported BIM Words**: "Projek" (project), "Kerjasama" (cooperation), "Buka" (open), "Tutup" (close), "Bincang" (discuss)
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Custom BIM audio files with ms-MY TTS fallback
 
 ### BIM Audio System
 - **Custom Audio Files**: Optional authentic pronunciation files
-  - Audio files stored in `client/public/audio/` (tolong.mp3, bantu.mp3, keluarga.mp3, sakit.mp3)
-  - Automatic fallback to Malaysian Malay TTS if audio files unavailable
-- **Audio files for new gestures need to be added for authentic pronunciation**
+  - Expected location: `client/public/audio/` (projek.mp3, kerjasama.mp3, buka.mp3, tutup.mp3, bincang.mp3)
+  - Currently uses Malaysian Malay TTS fallback for all words
+  - Audio files can be added later for authentic pronunciation
 
 ## Key Components
 
@@ -119,14 +119,15 @@ Preferred communication style: Simple, everyday language.
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
 
 ## Recent Changes
-- **October 12, 2025 - LOCAL MODEL INTEGRATION**: Migrated to local Teachable Machine model
-- **New Gesture Set**: 4 custom gestures (local model):
-  - **TOLONG(LAH)** (Please Help): Hand gesture politely requesting help (formal)
-  - **TOLONG(BANTU)** (Help/Assist): Hand gesture offering or requesting assistance
-  - **KELUARGA** (Family): Hand gesture representing family or relatives
-  - **SAKIT** (Sick/Pain): Hand gesture indicating sickness or pain
-- Model files now stored locally in `client/public/model/` for faster loading and offline support
-- Updated all gesture references across application components with new label mappings (Tolong(lah)=0, Tolong(bantu)=1, Keluarga=2, Sakit=3)
+- **October 27, 2025 - GOOGLE TEACHABLE MACHINE MODEL**: Migrated to Google-hosted Teachable Machine model
+- **New Gesture Set**: 5 custom gestures:
+  - **PROJEK** (Project): Hand gesture for project
+  - **KERJASAMA** (Cooperation): Hand gesture for cooperation or working together
+  - **BUKA** (Open): Hand gesture for opening
+  - **TUTUP** (Close): Hand gesture for closing
+  - **BINCANG** (Discuss): Hand gesture for discussing or talking
+- Model hosted on Google Teachable Machine (https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/)
+- Updated all gesture references across application components with new label mappings
 - Training data from old gestures automatically cleared on app load
 - All UI components, instructions, and TTS updated to reflect new gesture set
 - Audio system ready for new gesture pronunciations (files need to be provided)

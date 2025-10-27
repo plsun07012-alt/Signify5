@@ -8,29 +8,29 @@ export function BIMInstructionCard() {
 
   const bimSigns = [
     {
-      word: 'kita',
-      description: 'We/Us',
-      tips: 'Finger rotating anticlockwise near chest'
+      word: 'Projek',
+      description: 'Project',
+      tips: 'Project gesture - specific hand position for project'
     },
     {
-      word: 'ibu',
-      description: 'Mother',
-      tips: 'Open palm at chin'
+      word: 'Kerjasama',
+      description: 'Cooperation',
+      tips: 'Cooperation gesture - hands working together'
     },
     {
-      word: 'bapa',
-      description: 'Father',
-      tips: 'Open palm at forehead'
+      word: 'Buka',
+      description: 'Open',
+      tips: 'Open gesture - opening motion'
     },
     {
-      word: 'hari',
-      description: 'Day',
-      tips: 'Hand positioned flat and moves outward from the body'
+      word: 'Tutup',
+      description: 'Close',
+      tips: 'Close gesture - closing motion'
     },
     {
-      word: 'kamu',
-      description: 'You',
-      tips: 'Palm facing upwards, like handing over something'
+      word: 'Bincang',
+      description: 'Discuss',
+      tips: 'Discuss gesture - talking or discussion motion'
     }
   ];
 
@@ -76,7 +76,7 @@ export function BIMInstructionCard() {
                 <li>• Dynamic thresholds adapt to background noise</li>
                 <li>• Image preprocessing reduces background interference</li>
                 <li>• Works in busy environments and varying lighting</li>
-                <li>• Target signs: kita, ibu, bapa, hari, kamu</li>
+                <li>• Target signs: Projek, Kerjasama, Buka, Tutup, Bincang</li>
               </ul>
             </div>
           </div>
