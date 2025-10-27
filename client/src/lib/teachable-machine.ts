@@ -1,8 +1,8 @@
 import * as tf from '@tensorflow/tfjs';
 import { BIMPatternDetector } from './bim-patterns';
 
-// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using Google Teachable Machine model
-const MODEL_URL = 'https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/';
+// BIM (Bahasa Isyarat Malaysia) Sign Language Model - Using locally trained model
+const MODEL_URL = '/model/';
 
 // Label mapping for display (model outputs -> display labels)
 const LABEL_MAPPING: Record<string, string> = {

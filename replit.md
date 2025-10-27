@@ -25,8 +25,9 @@ Preferred communication style: Simple, everyday language.
 - **Development**: Hot reload with Vite integration
 
 ### AI/ML Integration
-- **BIM Sign Language Detection**: TensorFlow.js with Teachable Machine model for Malaysian sign language
-- **Model Location**: Google Teachable Machine hosted model (https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/)
+- **BIM Sign Language Detection**: TensorFlow.js with locally trained Teachable Machine model for Malaysian sign language
+- **Model Location**: Local model files stored in `client/public/model/` (model.json, metadata.json, weights.bin)
+- **Model Source**: Exported from Google Teachable Machine (https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/)
 - **Supported BIM Words**: "Projek" (project), "Kerjasama" (cooperation), "Buka" (open), "Tutup" (close), "Bincang" (discuss)
 - **Speech Recognition**: Web Speech API (browser native)
 - **Text-to-Speech**: Custom BIM audio files with ms-MY TTS fallback
@@ -119,15 +120,16 @@ Preferred communication style: Simple, everyday language.
 The application is designed to be privacy-first, with all AI processing happening locally in the browser to protect user data and ensure real-time performance.
 
 ## Recent Changes
-- **October 27, 2025 - GOOGLE TEACHABLE MACHINE MODEL**: Migrated to Google-hosted Teachable Machine model
+- **October 27, 2025 - LOCAL TEACHABLE MACHINE MODEL**: Migrated to locally hosted Teachable Machine model
 - **New Gesture Set**: 5 custom gestures:
   - **PROJEK** (Project): Hand gesture for project
   - **KERJASAMA** (Cooperation): Hand gesture for cooperation or working together
   - **BUKA** (Open): Hand gesture for opening
   - **TUTUP** (Close): Hand gesture for closing
   - **BINCANG** (Discuss): Hand gesture for discussing or talking
-- Model hosted on Google Teachable Machine (https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/)
+- Model files (model.json, metadata.json, weights.bin) stored locally in `client/public/model/`
+- Model originally trained using Google Teachable Machine (https://teachablemachine.withgoogle.com/models/Mc3TZLq2R/)
 - Updated all gesture references across application components with new label mappings
 - Training data from old gestures automatically cleared on app load
 - All UI components, instructions, and TTS updated to reflect new gesture set
-- Audio system ready for new gesture pronunciations (files need to be provided)
+- All BIM audio files installed with authentic pronunciations (projek.ogg, kerjasama.ogg, buka.mp3, tutup.mp3, bincang.mp3/ogg)
