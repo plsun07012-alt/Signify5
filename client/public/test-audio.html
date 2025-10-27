@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Test Bincang Audio</title>
+</head>
+<body>
+    <h1>Test BIM Audio Files</h1>
+    <button onclick="playAudio('bincang.mp3')">Play Bincang (MP3)</button>
+    <button onclick="playAudio('bincang.ogg')">Play Bincang (OGG)</button>
+    <button onclick="playAudio('buka.mp3')">Play Buka (MP3)</button>
+    
+    <script>
+        function playAudio(filename) {
+            const audio = new Audio('/audio/' + filename);
+            audio.play().then(() => {
+                console.log('Playing:', filename);
+            }).catch(err => {
+                console.error('Error playing:', filename, err);
+                alert('Error playing: ' + filename);
+            });
+        }
+    </script>
+</body>
+</html>
