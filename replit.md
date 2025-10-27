@@ -32,10 +32,10 @@ Preferred communication style: Simple, everyday language.
 - **Text-to-Speech**: Custom BIM audio files with ms-MY TTS fallback
 
 ### BIM Audio System
-- **Custom Audio Files**: Optional authentic pronunciation files
-  - Expected location: `client/public/audio/` (projek.mp3, kerjasama.mp3, buka.mp3, tutup.mp3, bincang.mp3)
-  - Currently uses Malaysian Malay TTS fallback for all words
-  - Audio files can be added later for authentic pronunciation
+- **Custom Audio Files**: Authentic pronunciation files for all gestures
+  - Audio files stored in `client/public/audio/` (projek.ogg, kerjasama.ogg, buka.mp3, tutup.mp3, bincang.mp3)
+  - Supports both MP3 and OGG audio formats
+  - Automatic fallback to Malaysian Malay TTS if audio files are unavailable
 
 ## Key Components
 

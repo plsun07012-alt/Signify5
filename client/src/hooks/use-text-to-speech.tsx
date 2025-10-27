@@ -7,13 +7,13 @@ export function useTextToSpeech() {
 
   const isSupported = 'speechSynthesis' in window;
 
-  // BIM audio file mappings
-  const bimAudioFiles: Record<string, string> = {
-    'projek': '/audio/projek.mp3',
-    'kerjasama': '/audio/kerjasama.mp3',
-    'buka': '/audio/buka.mp3',
-    'tutup': '/audio/tutup.mp3',
-    'bincang': '/audio/bincang.mp3'
+  // BIM audio file mappings (support both mp3 and ogg formats)
+  const bimAudioFiles: Record<string, string[]> = {
+    'projek': ['/audio/projek.ogg', '/audio/projek.mp3'],
+    'kerjasama': ['/audio/kerjasama.ogg', '/audio/kerjasama.mp3'],
+    'buka': ['/audio/buka.mp3', '/audio/buka.ogg'],
+    'tutup': ['/audio/tutup.mp3', '/audio/tutup.ogg'],
+    'bincang': ['/audio/bincang.mp3', '/audio/bincang.ogg']
   };
 
   const speak = useCallback((text: string) => {
@@ -36,35 +36,44 @@ export function useTextToSpeech() {
     
     // Check if we have a custom BIM audio file for this word
     if (bimAudioFiles[textLower]) {
-      const audio = new Audio(bimAudioFiles[textLower]);
-      audioRef.current = audio;
+      // Try audio files in order (first available format wins)
+      const tryAudioFile = async (urls: string[], index = 0): Promise<void> => {
+        if (index >= urls.length) {
+          console.log('No audio files available, using TTS for:', text);
+          playTTS(text);
+          return;
+        }
 
-      audio.onloadstart = () => {
-        setIsSpeaking(true);
-        console.log('Loading BIM audio for:', text);
+        const audio = new Audio(urls[index]);
+        audioRef.current = audio;
+
+        audio.onloadstart = () => {
+          setIsSpeaking(true);
+          console.log('Loading BIM audio for:', text, '- format:', urls[index].split('.').pop());
+        };
+
+        audio.onplay = () => {
+          setIsSpeaking(true);
+          console.log('Playing BIM audio for:', text);
+        };
+
+        audio.onended = () => {
+          setIsSpeaking(false);
+          console.log('Finished playing BIM audio for:', text);
+        };
+
+        audio.onerror = async () => {
+          console.log(`Audio file ${urls[index]} not found, trying next format...`);
+          await tryAudioFile(urls, index + 1);
+        };
+
+        audio.play().catch(async (err) => {
+          console.log(`Failed to play ${urls[index]}, trying next format...`);
+          await tryAudioFile(urls, index + 1);
+        });
       };
 
-      audio.onplay = () => {
-        setIsSpeaking(true);
-        console.log('Playing BIM audio for:', text);
-      };
-
-      audio.onended = () => {
-        setIsSpeaking(false);
-        console.log('Finished playing BIM audio for:', text);
-      };
-
-      audio.onerror = (event) => {
-        console.error('BIM audio file not found, falling back to TTS:', text);
-        // Fallback to TTS if audio file doesn't exist
-        playTTS(text);
-      };
-
-      audio.play().catch((err) => {
-        console.error('Failed to play BIM audio:', err);
-        // Fallback to TTS
-        playTTS(text);
-      });
+      tryAudioFile(bimAudioFiles[textLower]);
     } else {
       // Use TTS for non-BIM words
       playTTS(text);
